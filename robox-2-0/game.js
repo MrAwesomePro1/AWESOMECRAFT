@@ -70,6 +70,7 @@
     if (multiplayer.connecting) return;
     const world = readPublishedGames().find(item => item.id === worldId);
     if (!world) { showToast('World unavailable', 'Publish the world before creating a room'); return; }
+    if (world.studioMode) { openStudio(world, true); return; }
     multiplayer.connecting = true;
     showToast(action === 'create' ? 'Creating room…' : 'Joining public room…', world.name);
     try {
@@ -161,6 +162,7 @@
   let syncingPublicWorlds = false;
   async function publishWorldToServer(world) {
     if (!publicWorldApi || !world) return;
+    if (world.studioMode) throw new Error('Studio worlds use world-file sharing for now. Export the file to share all its models.');
     const response = await fetch(publicWorldApi, {
       method:'POST', headers:{ 'Content-Type':'application/json' },
       body:JSON.stringify({ action:'publish', ownerToken:publicWorldOwnerToken, worldId:world.id, world })
@@ -532,6 +534,7 @@
       profile.worlds = profile.worlds.filter(world => !profile.deletedWorldIds.includes(world.id));
     }
     sessionMode = mode;
+    receiveStudioWorld();
     if (mode === 'account') saveProfile();
     accountScreen.classList.add('hidden');
     $('#appShell').removeAttribute('inert');
@@ -607,7 +610,8 @@
   $$('[data-view]').forEach(button => button.addEventListener('click', () => switchView(button.dataset.view)));
 
   const updateNotes = [
-    { version:'UPDATE 27 • LATEST', badge:'UPDATE 27', title:'All Systems Lab', summary:'The Platform page now includes an interactive lab for every system you asked for, from game creation and Robux economy to safety, discovery, engine upgrades, social audio, commerce, and data tools.', features:['Filter every requested feature by Core, Creator, Economy, Safety, Engine, Discovery, Social, Commerce, Data, and History','Click any system to boot its simulator and see whether it is ready, simulated, or roadmap','Includes the full pasted list without pretending external real-money or biometric systems are already connected'] },
+    { version:'UPDATE 28 • LATEST', badge:'UPDATE 28', title:'Robox Studio', summary:'Build on the separate Robox Studio website with a real 3D editor and a library of food, animals, NPCs, scenery, and parts.', features:['Place, move, resize, recolor, duplicate, and delete objects; undo and redo edits','Make custom assets from selected parts; add wandering, following, collecting, and dialogue behaviors','Test with your avatar, save projects, export world files, and send Studio worlds back to Robox'] },
+    { version:'UPDATE 27', badge:'UPDATE 27', title:'All Systems Lab', summary:'The Platform page now includes an interactive lab for every system you asked for, from game creation and Robux economy to safety, discovery, engine upgrades, social audio, commerce, and data tools.', features:['Filter every requested feature by Core, Creator, Economy, Safety, Engine, Discovery, Social, Commerce, Data, and History','Click any system to boot its simulator and see whether it is ready, simulated, or roadmap','Includes the full pasted list without pretending external real-money or biometric systems are already connected'] },
     { version:'UPDATE 26', badge:'UPDATE 26', title:'Offline App', summary:'Robox now caches the app shell, core files, main image, world templates, and download package so it can reopen after the first online visit.', features:['New web app manifest for installing or saving Robox','Service worker caches the main game, styles, scripts, image, templates, and ZIP','Offline reload support after opening the public link once while online'] },
     { version:'UPDATE 25', badge:'UPDATE 25', title:'Platform Guide', summary:'Robox now has a Platform page for the game hub, creator tools, Robux economy, safety, genres, history notes, and future roadmap ideas.', features:['New Platform button on the sidebar and home screen','Core features, creator tools, popular genres, safety, and economy sections','Roadmap cards for engine, discovery, marketplace, audio, identity, and trust upgrades'] },
     { version:'UPDATE 24', badge:'UPDATE 24', title:'Mouse Look', summary:'3D Brainrot worlds now let you move the mouse to look around while you play.', features:['Click the 3D game to lock mouse look','Move the mouse to look left, right, up, and down','WASD movement follows the camera direction in 3D Brainrot worlds'] },
@@ -726,9 +730,9 @@
   function registerOfflineApp() {
     if (!('serviceWorker' in navigator) || location.protocol === 'file:') return;
     window.addEventListener('load', () => {
-      navigator.serviceWorker.register('./sw.js').then(() => {
+      navigator.serviceWorker.register('./sw.js').then(() => navigator.serviceWorker.ready).then(() => {
         navigator.storage?.persist?.().catch(() => {});
-        const flag = 'robox-offline-ready-v27';
+        const flag = 'robox-offline-ready-v28';
         if (!localStorage.getItem(flag)) {
           localStorage.setItem(flag, 'yes');
           showToast('Offline ready', 'Robox can reopen after this first online visit');
@@ -797,7 +801,7 @@
   }
   function injectRobuxStoreUI() {
     const download = $('#downloadGameButton');
-    if (download) download.href = appConfig.downloadFile || 'robox-update-27-download.zip';
+    if (download) download.href = appConfig.downloadFile || 'robox-update-28-download.zip';
     const walletPill = $('#walletCoins')?.closest('.coin-pill');
     if (walletPill && !$('#topRobuxButton')) walletPill.insertAdjacentElement('afterend', makeRobuxButton('topRobuxButton', 'robux-store-button top-robux-button', 'BUY'));
     if ($('#downloadGameButton') && !$('#homeRobuxButton')) $('#downloadGameButton').insertAdjacentElement('beforebegin', makeRobuxButton('homeRobuxButton', 'home-robux-button', 'BUY ROBUX'));
@@ -1452,6 +1456,39 @@
     const size = Math.floor(Number(value));
     return Number.isFinite(size) ? Math.max(12, size) : 12;
   }
+  function openStudio(world = null, play = false) {
+    try {
+      const token = `robox-studio-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+      sessionStorage.setItem(token, JSON.stringify({
+        avatar:{name:profile.name,skin:profile.skin,shirt:profile.shirt,pants:profile.pants},
+        world:world || undefined, sourceId:world?.id || null, owner:sessionMode === 'account' ? profile.name : null
+      }));
+      location.href = `../robox-studio/?${play ? 'play' : 'from'}=${encodeURIComponent(token)}`;
+    } catch (_) { showToast('Could not open Studio', 'Allow browser storage, or open the Studio website directly.'); }
+  }
+  async function receiveStudioWorld() {
+    const key = new URLSearchParams(location.search).get('studioImport');
+    if (!key || !key.startsWith('robox-studio-transfer-')) return;
+    const playerName = profile.name, mode = sessionMode;
+    try {
+      const transfer = JSON.parse(localStorage.getItem(key) || 'null');
+      if (!transfer?.package) return;
+      const {cleanWorld} = await import('../robox-studio/model.js');
+      const data = cleanWorld(transfer.package);
+      if (profile.name !== playerName || sessionMode !== mode) return;
+      const imported = worldRecordFromFileData({format:'robox-world',world:data}, 'Robox Studio');
+      const existing = mode === 'account' && transfer.owner === playerName ? profile.worlds.find(w => w.id === transfer.sourceId) : null;
+      if (existing) Object.assign(existing, imported, {id:existing.id,invites:existing.invites || []});
+      else profile.worlds.unshift(imported);
+      saveProfile(); localStorage.removeItem(key);
+      const url = new URL(location.href);url.searchParams.delete('studioImport');history.replaceState(null,'',url);
+      showToast('Studio world received!', mode === 'account' ? 'Saved to your worlds. Press Play or Edit in Studio.' : 'Guest world loaded. Export a file to keep it.');
+    } catch(error) { showToast('World transfer failed', error.message || 'Export the file from Studio and import it here.'); }
+  }
+  document.addEventListener('click', event => {
+    const link = event.target.closest('[data-open-studio]');
+    if (link) {event.preventDefault();openStudio();}
+  });
   function worldConfigFromRecord(record) {
     const theme = worldThemes[record.theme] || worldThemes.grass;
     return {
@@ -1501,6 +1538,8 @@
         description:world.description || '',
         theme:worldThemes[world.theme] ? world.theme : 'grass',
         size:cleanWorldSize(world.size),
+        studioMode:!!world.studioMode,
+        objects:Array.isArray(world.objects) ? world.objects : undefined,
         brainrotMode:!!world.brainrotMode || isBrainrotWorldRecord(world),
         baseGame:!!world.baseGame || isBrainrotWorldRecord(world),
         brainrotScore:Math.max(0, Math.floor(Number(world.brainrotScore) || 0)),
@@ -1542,6 +1581,8 @@
       description,
       theme,
       visits:0,
+      studioMode:!!source.studioMode && Array.isArray(source.objects),
+      objects:Array.isArray(source.objects) ? source.objects : undefined,
       blocks:blocks.length ? blocks : null,
       size,
       brainrotMode,
@@ -1568,11 +1609,16 @@
   }
   function importWorldFile(file) {
     if (!file) return;
-    if (file.size > 1000000) { showToast('World file too large', 'Keep world files under 1 MB'); $('#worldFileInput').value = ''; return; }
+    if (file.size > 4000000) { showToast('World file too large', 'Keep world files under 4 MB'); $('#worldFileInput').value = ''; return; }
     const reader = new FileReader();
-    reader.onload = () => {
+    reader.onload = async () => {
       try {
-        const importedWorld = worldRecordFromFileData(JSON.parse(reader.result), file.name || 'world file');
+        let data = JSON.parse(reader.result);
+        if (data?.world?.studioMode || data?.studioMode) {
+          const {cleanWorld} = await import('../robox-studio/model.js');
+          data = {format:'robox-world',world:cleanWorld(data)};
+        }
+        const importedWorld = worldRecordFromFileData(data, file.name || 'world file');
         if (!Array.isArray(profile.worlds)) profile.worlds = [];
         profile.worlds.unshift(importedWorld);
         profile.deletedWorldIds = profile.deletedWorldIds.filter(id => id !== importedWorld.id);
@@ -1615,7 +1661,7 @@
       const name = escapeHTML(world.name);
       const description = escapeHTML(world.description || 'A world ready to be shaped.');
       const status = world.published ? 'LIVE' : 'DRAFT';
-      const publishLabel = world.published ? 'UPDATE LIVE' : 'PUBLISH GAME';
+      const publishLabel = world.studioMode ? 'EXPORT TO SHARE' : world.published ? 'UPDATE LIVE' : 'PUBLISH GAME';
       return `<article class="game-card user-world-card" data-title="${name.toLowerCase()}"><div class="game-art user-world-art ${world.theme || 'grass'}"><span class="world-owner">CREATED BY YOU</span><span class="world-status ${world.published ? 'live' : 'draft'}">${status}</span></div><div class="game-info"><h4>${name}</h4><p>${description}</p><div><span>${theme.icon} ${theme.label}</span><span>◆ ${world.visits || 0} plays</span></div></div><button class="world-publish-btn" data-world-publish="${world.id}">${publishLabel}</button><button class="world-delete-btn" data-world-delete="${world.id}" aria-label="Delete ${name}">DELETE</button><button class="card-play" data-world-id="${world.id}" aria-label="Play ${name}">▶</button></article>`;
     }).join('');
     $$('.user-world-card', grid).forEach((card, index) => {
@@ -1630,6 +1676,13 @@
       fileButton.dataset.worldExport = world.id;
       fileButton.textContent = 'EXPORT FILE';
       card.append(fileButton);
+      if (world.studioMode) {
+        const studioButton = document.createElement('button');
+        studioButton.className = 'world-studio-edit';
+        studioButton.textContent = 'EDIT IN STUDIO';
+        studioButton.onclick = () => openStudio(world);
+        card.append(studioButton);
+      }
       if (world.published) {
         const roomButton = document.createElement('button');
         roomButton.className = 'world-room-owner-btn';
@@ -1719,9 +1772,7 @@
     $('#worldCreateMessage').textContent = '';
   }
   $('#createWorldBtn').addEventListener('click', () => {
-    createWorldModal.classList.add('show');
-    $('#worldNameInput').focus();
-    beep(720);
+    openStudio();
   });
   $('#downloadWorldTemplateBtn').addEventListener('click', downloadWorldTemplateFile);
   $('#importWorldFileBtn').addEventListener('click', () => $('#worldFileInput').click());
@@ -1749,6 +1800,10 @@
     if (publishButton) {
       pendingPublishWorldId = publishButton.dataset.worldPublish;
       const world = profile.worlds.find(item => item.id === pendingPublishWorldId);
+      if (world?.studioMode) {
+        exportWorldFile(world.id);pendingPublishWorldId=null;
+        showToast('Studio world exported', 'Share this file. Online Studio publishing is not connected yet.');return;
+      }
       $('#publishWorldName').textContent = world ? world.name : 'This world';
       $('#publishWorldTitle').textContent = world && world.published ? 'Update this live game?' : 'Publish this game?';
       $('#confirmPublishWorld').textContent = world && world.published ? 'UPDATE LIVE' : 'PUBLISH GAME';
@@ -2148,6 +2203,7 @@
     const publishedGames = readPublishedGames();
     const publishedWorld = publishedGames.find(world => world.id === key);
     const worldRecord = publishedLaunch ? publishedWorld : ownedWorld;
+    if (worldRecord?.studioMode) { openStudio(worldRecord, true); return; }
     const recordAccess = worldRecord || {};
     const selectedWorld = worldRecord ? worldConfigFromRecord(worldRecord) : worlds[key];
     if (!selectedWorld) return;

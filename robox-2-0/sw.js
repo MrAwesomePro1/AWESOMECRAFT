@@ -1,17 +1,18 @@
-const ROBOX_CACHE = 'robox-offline-v27';
+const ROBOX_CACHE = 'robox-offline-v28';
 const ROBOX_CORE_ASSETS = [
   './',
   './index.html',
-  './styles.css?v=27',
+  './styles.css?v=28',
   './update-27.css?v=27',
-  './config.js?v=27',
-  './game.js?v=27',
+  './update-28.css?v=28',
+  './config.js?v=28',
+  './game.js?v=28',
   './version.json',
   './manifest.webmanifest',
   './assets/robox-main-screen.png',
   './robox-world-template.roboxworld',
   './steal-a-brainrot.roboxworld',
-  './robox-update-27-download.zip'
+  '../robox-studio/model.js'
 ];
 
 self.addEventListener('install', event => {
@@ -28,9 +29,12 @@ self.addEventListener('fetch', event => {
   const url = new URL(request.url);
   if (url.origin !== location.origin) return;
   if (request.mode === 'navigate') {
+    if (!url.pathname.startsWith(new URL('./',self.location.href).pathname)) return;
     event.respondWith(fetch(request).then(response => {
-      const copy = response.clone();
-      caches.open(ROBOX_CACHE).then(cache => cache.put('./index.html', copy));
+      if (response.ok) {
+        const copy = response.clone();
+        caches.open(ROBOX_CACHE).then(cache => cache.put('./index.html', copy));
+      }
       return response;
     }).catch(() => caches.match('./index.html').then(response => response || caches.match('./'))));
     return;
