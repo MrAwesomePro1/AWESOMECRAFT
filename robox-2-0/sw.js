@@ -1,18 +1,19 @@
-const ROBOX_CACHE = 'robox-offline-v28';
+const ROBOX_CACHE = 'robox-offline-v29';
 const ROBOX_CORE_ASSETS = [
   './',
   './index.html',
-  './styles.css?v=28',
+  './styles.css?v=29',
   './update-27.css?v=27',
   './update-28.css?v=28',
-  './config.js?v=28',
-  './game.js?v=28',
+  './update-29.css?v=29',
+  './config.js?v=29',
+  './game.js?v=29',
   './version.json',
   './manifest.webmanifest',
   './assets/robox-main-screen.png',
   './robox-world-template.roboxworld',
   './steal-a-brainrot.roboxworld',
-  '../robox-studio/model.js'
+  '../robox-studio/model.js?v=29'
 ];
 
 self.addEventListener('install', event => {

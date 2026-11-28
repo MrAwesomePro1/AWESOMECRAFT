@@ -1,5 +1,11 @@
 # Robox Studio — Update 28
 
+## Update 29 — Build together
+
+Build together creates a persistent online project on the existing Robox Public Rooms service. Owners can issue one-use, 24-hour invitation links for editors or viewers, change permissions, remove helpers, cancel pending invites, and delete the shared project. Invitation links grant access, not verified identity; display names are self-chosen. Membership credentials stay in browser storage and are never exported with world files. Clearing storage loses that device's access; invite a second device before clearing an owner's data. Up to 20 project members can join.
+
+Shared edits synchronize about every two seconds while editing (not during play tests or unfinished property input). Independent object changes merge using server revision checks. Conflicting changes preserve the local world as a separate saved conflict copy before loading the shared state. Offline changes are retained with their base version and retried on reconnect. Undo history resets after remote edits to avoid undoing a teammate's work. Owners set Created by and Contributors; those display credits stay separate from project ownership and travel through imports, exports, and Robox transfers. The main Robox Create World button was removed; Studio remains the place to create worlds.
+
 A separate, browser-based 3D world editor. Built-in low-poly food, animals, NPCs, nature, props, and primitive parts are made from real meshes. The bundled Three.js engine is MIT-licensed (see vendor/THREE-LICENSE.txt). No external asset downloads are required at runtime.
 
 Choose an item, then click, right-click, or tap the platform. Drag to orbit, shift-drag to pan, and scroll or use the zoom buttons. Select objects in the view or Explorer; edit positions, rotation, uniform scale, tint, behavior, and proximity dialogue. Use Move followed by a platform tap, or enter coordinates. Undo/redo covers world edits. Select several items and use Make selection an asset to combine up to 80 model parts.

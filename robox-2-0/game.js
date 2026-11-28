@@ -610,7 +610,8 @@
   $$('[data-view]').forEach(button => button.addEventListener('click', () => switchView(button.dataset.view)));
 
   const updateNotes = [
-    { version:'UPDATE 28 • LATEST', badge:'UPDATE 28', title:'Robox Studio', summary:'Build on the separate Robox Studio website with a real 3D editor and a library of food, animals, NPCs, scenery, and parts.', features:['Place, move, resize, recolor, duplicate, and delete objects; undo and redo edits','Make custom assets from selected parts; add wandering, following, collecting, and dialogue behaviors','Test with your avatar, save projects, export world files, and send Studio worlds back to Robox'] },
+    { version:'UPDATE 29 • LATEST', badge:'UPDATE 29', title:'Build Together', summary:'Invite people to help build a shared Robox Studio world across devices, and add creator and contributor credits.', features:['Build together with one-use editor or viewer invitations and owner-managed permissions','Different-object edits merge; overlapping edits are preserved as local conflict copies','Created by and contributor credits travel with world files; Create World was removed from the main Robox screen'] },
+    { version:'UPDATE 28', badge:'UPDATE 28', title:'Robox Studio', summary:'Build on the separate Robox Studio website with a real 3D editor and a library of food, animals, NPCs, scenery, and parts.', features:['Place, move, resize, recolor, duplicate, and delete objects; undo and redo edits','Make custom assets from selected parts; add wandering, following, collecting, and dialogue behaviors','Test with your avatar, save projects, export world files, and send Studio worlds back to Robox'] },
     { version:'UPDATE 27', badge:'UPDATE 27', title:'All Systems Lab', summary:'The Platform page now includes an interactive lab for every system you asked for, from game creation and Robux economy to safety, discovery, engine upgrades, social audio, commerce, and data tools.', features:['Filter every requested feature by Core, Creator, Economy, Safety, Engine, Discovery, Social, Commerce, Data, and History','Click any system to boot its simulator and see whether it is ready, simulated, or roadmap','Includes the full pasted list without pretending external real-money or biometric systems are already connected'] },
     { version:'UPDATE 26', badge:'UPDATE 26', title:'Offline App', summary:'Robox now caches the app shell, core files, main image, world templates, and download package so it can reopen after the first online visit.', features:['New web app manifest for installing or saving Robox','Service worker caches the main game, styles, scripts, image, templates, and ZIP','Offline reload support after opening the public link once while online'] },
     { version:'UPDATE 25', badge:'UPDATE 25', title:'Platform Guide', summary:'Robox now has a Platform page for the game hub, creator tools, Robux economy, safety, genres, history notes, and future roadmap ideas.', features:['New Platform button on the sidebar and home screen','Core features, creator tools, popular genres, safety, and economy sections','Roadmap cards for engine, discovery, marketplace, audio, identity, and trust upgrades'] },
@@ -732,7 +733,7 @@
     window.addEventListener('load', () => {
       navigator.serviceWorker.register('./sw.js').then(() => navigator.serviceWorker.ready).then(() => {
         navigator.storage?.persist?.().catch(() => {});
-        const flag = 'robox-offline-ready-v28';
+        const flag = 'robox-offline-ready-v29';
         if (!localStorage.getItem(flag)) {
           localStorage.setItem(flag, 'yes');
           showToast('Offline ready', 'Robox can reopen after this first online visit');
@@ -801,7 +802,7 @@
   }
   function injectRobuxStoreUI() {
     const download = $('#downloadGameButton');
-    if (download) download.href = appConfig.downloadFile || 'robox-update-28-download.zip';
+    if (download) download.href = appConfig.downloadFile || 'robox-update-29-download.zip';
     const walletPill = $('#walletCoins')?.closest('.coin-pill');
     if (walletPill && !$('#topRobuxButton')) walletPill.insertAdjacentElement('afterend', makeRobuxButton('topRobuxButton', 'robux-store-button top-robux-button', 'BUY'));
     if ($('#downloadGameButton') && !$('#homeRobuxButton')) $('#downloadGameButton').insertAdjacentElement('beforebegin', makeRobuxButton('homeRobuxButton', 'home-robux-button', 'BUY ROBUX'));
@@ -1473,7 +1474,7 @@
     try {
       const transfer = JSON.parse(localStorage.getItem(key) || 'null');
       if (!transfer?.package) return;
-      const {cleanWorld} = await import('../robox-studio/model.js');
+      const {cleanWorld} = await import('../robox-studio/model.js?v=29');
       const data = cleanWorld(transfer.package);
       if (profile.name !== playerName || sessionMode !== mode) return;
       const imported = worldRecordFromFileData({format:'robox-world',world:data}, 'Robox Studio');
@@ -1536,6 +1537,8 @@
       world:{
         name:world.name,
         description:world.description || '',
+        creator:String(world.creator || '').slice(0,48),
+        contributors:String(world.contributors || '').slice(0,240),
         theme:worldThemes[world.theme] ? world.theme : 'grass',
         size:cleanWorldSize(world.size),
         studioMode:!!world.studioMode,
@@ -1579,6 +1582,8 @@
       id:`world-file-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`,
       name,
       description,
+      creator:String(source.creator || '').slice(0,48),
+      contributors:String(source.contributors || '').slice(0,240),
       theme,
       visits:0,
       studioMode:!!source.studioMode && Array.isArray(source.objects),
@@ -1615,7 +1620,7 @@
       try {
         let data = JSON.parse(reader.result);
         if (data?.world?.studioMode || data?.studioMode) {
-          const {cleanWorld} = await import('../robox-studio/model.js');
+          const {cleanWorld} = await import('../robox-studio/model.js?v=29');
           data = {format:'robox-world',world:cleanWorld(data)};
         }
         const importedWorld = worldRecordFromFileData(data, file.name || 'world file');
@@ -1672,6 +1677,11 @@
       accessButton.textContent = 'INVITE PLAYERS';
       card.append(accessButton);
       const fileButton = document.createElement('button');
+      if (world.creator || world.contributors) {
+        const credits = document.createElement('p');credits.className='world-creator-credits';
+        credits.textContent=[world.creator?'By '+world.creator:'',world.contributors?'With '+world.contributors:''].filter(Boolean).join(' · ');
+        $('.game-info',card).append(credits);
+      }
       fileButton.className = 'world-file-btn';
       fileButton.dataset.worldExport = world.id;
       fileButton.textContent = 'EXPORT FILE';
@@ -1771,9 +1781,6 @@
     $('#createWorldForm').reset();
     $('#worldCreateMessage').textContent = '';
   }
-  $('#createWorldBtn').addEventListener('click', () => {
-    openStudio();
-  });
   $('#downloadWorldTemplateBtn').addEventListener('click', downloadWorldTemplateFile);
   $('#importWorldFileBtn').addEventListener('click', () => $('#worldFileInput').click());
   $('#worldFileInput').addEventListener('change', event => importWorldFile(event.target.files?.[0]));

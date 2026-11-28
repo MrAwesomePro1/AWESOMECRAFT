@@ -19,13 +19,15 @@ export function cleanWorld(data) {
   const w = data?.format === 'robox-world' ? data.world : data;
   if (!w || typeof w !== 'object' || !Array.isArray(w.objects)) throw new Error('Choose a Studio .roboxworld file with objects.');
   if (w.objects.length > 400) throw new Error('Use up to 400 objects per world.');
-  const objects=w.objects.map(cleanObject);
+  const objects=w.objects.map(o=>({...cleanObject(o),id:/^[a-zA-Z0-9_-]{1,80}$/.test(o.id||'')?o.id:uid()}));
+  if(new Set(objects.map(o=>o.id)).size!==objects.length)throw new Error('Object IDs must be unique.');
   if(objects.reduce((n,o)=>n+o.parts.length,0)>6000) throw new Error('This world has too many model parts (maximum 6,000).');
   return {name:String(w.name || 'Untitled world').slice(0,32), description:String(w.description || 'Made in Robox Studio').slice(0,100),
     theme:['grass','desert','ice','neon'].includes(w.theme) ? w.theme : 'grass', size:number(w.size,32,12,10000),
+    creator:String(w.creator||'').trim().slice(0,48),contributors:String(w.contributors||'').trim().slice(0,240),
     studioMode:true, objects, blocks:[], brainrotMode:false, baseGame:false};
 }
-export const packWorld = world => ({format:'robox-world', version:1, studioVersion:28, world:cleanWorld(world)});
+export const packWorld = world => ({format:'robox-world', version:1, studioVersion:29, world:cleanWorld(world)});
 const part=(shape,x,y,z,sx,sy,sz,c,rz=0)=>cleanPart({shape,x,y,z,sx,sy,sz,color:c,rz});
 const box=(x,y,z,sx,sy,sz,c)=>part('box',x,y,z,sx,sy,sz,c);
 const ball=(x,y,z,sx,sy,sz,c)=>part('sphere',x,y,z,sx,sy,sz,c);

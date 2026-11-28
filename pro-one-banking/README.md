@@ -29,3 +29,5 @@ Version 11 updates the Open Robox shortcut to Robox Update 26.
 Version 12 updates the Open Robox shortcut to Robox Update 27.
 
 Version 13 updates the Open Robox shortcut to Robox Update 28 and its separate Studio editor.
+
+Version 14 updates the shortcut to Robox Update 29.

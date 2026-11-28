@@ -1,5 +1,7 @@
 # Robox
 
+Update 29 adds live, server-backed shared Studio projects with editor/viewer invitations, owner permissions, conflict copies, and creator/contributor credits. The main Robox Create World button is removed; the Studio link opens the editor. Collaboration is for editing; shared multiplayer play remains a separate capability.
+
 Update 28 adds a separate Robox Studio website at `../robox-studio/`. Create World and the Studio links open the new mesh-based 3D editor with your local avatar. Its library includes food, animals, NPCs, nature, props, and building parts. Projects support undo/redo, custom assets, numeric transforms, tint, behavior, single-player testing, device-local saving, portable world-file export/import, and transfer back to the main game. Studio geometry is preserved in world files; the legacy online world server does not yet support it, so Studio worlds use Export to Share, not online publishing. See the Studio README for controls and current limits.
 
 An original browser-based social and world platform prototype.

@@ -1,5 +1,6 @@
-import {catalog,cleanWorld,cleanObject,cleanPart,packWorld,uid} from './model.js';
-import {StudioScene} from './engine.js';
+import {catalog,cleanWorld,cleanObject,cleanPart,packWorld,uid} from './model.js?v=29';
+import {StudioScene} from './engine.js?v=29';
+import {TeamProject} from './team.js?v=29';
 const $=id=>document.getElementById(id), clone=value=>JSON.parse(JSON.stringify(value));
 const read=(key,fallback)=>{try{return JSON.parse(localStorage.getItem(key))??fallback;}catch{return fallback;}};
 const params=new URLSearchParams(location.search);let incoming=null;
@@ -9,14 +10,17 @@ const namespace=`robox-studio-v28-${String(avatar.name||'local').toLowerCase()}`
 let projects=read(namespace+'-projects',[]),customAssets=read(namespace+'-assets',[]);
 if(!Array.isArray(projects))projects=[];if(!Array.isArray(customAssets))customAssets=[];
 customAssets=customAssets.filter(a=>a&&typeof a.name==='string'&&Array.isArray(a.parts)).slice(0,100).map(a=>({...a,parts:a.parts.slice(0,80).map(cleanPart)}));
-let world={name:'Untitled world',description:'Made in Robox Studio',theme:'grass',size:32,studioMode:true,objects:[]},projectId=uid(),sourceId=null,sourceOwner=null;
+let world={name:'Untitled world',description:'Made in Robox Studio',theme:'grass',size:32,creator:avatar.name||'Builder',contributors:'',studioMode:true,objects:[]},projectId=uid(),sourceId=null,sourceOwner=null;
+let team=null,resumeTeam=null;
+const canEdit=()=>!team?.access||(!team.access.blocked&&team.access.role!=='viewer');
+const teamState=()=>team?.access?{access:team.access,base:team.base}:null;
 let selected=[],activeAsset=null,category='All',tool='select',past=[],future=[],scene,dirty=false;
 function notice(text){$('notice').textContent=text;}
 function persist(key,value){try{localStorage.setItem(key,JSON.stringify(value));return true;}catch{notice('Storage is full or unavailable. Export a world file to keep your changes.');$('saveState').textContent='Not saved — export a file';return false;}}
 const snapshot=()=>JSON.stringify(world);
 function checkpoint(){past.push(snapshot());if(past.length>40)past.shift();future=[];}
-function autosave(){dirty=true;if(persist(namespace+'-draft',{world,projectId,sourceId,sourceOwner})){dirty=false;$('saveState').textContent='Saved on this device';}}
-function change(fn){if(scene?.playing)return;checkpoint();fn();refresh();autosave();}
+function autosave(){dirty=true;if(persist(namespace+'-draft',{world,projectId,sourceId,sourceOwner,teamState:teamState()})){dirty=false;$('saveState').textContent=team?.access?'Saved here · shared sync active':'Saved on this device';}}
+function change(fn){if(scene?.playing)return;if(!canEdit()){notice('This shared project is view-only. Ask the owner for editing permission.');return;}checkpoint();fn();refresh();autosave();}
 function allAssets(){return [...catalog,...customAssets];}
 function renderAssets(){
   const q=$('search').value.trim().toLowerCase();const available=allAssets().filter(a=>(category==='All'||a.category===category)&&a.name.toLowerCase().includes(q));
@@ -48,8 +52,8 @@ function renderSelection(){
   if(o){for(const [id,key] of Object.entries({objectName:'name',posX:'x',posY:'y',posZ:'z',rotation:'rotation',scale:'scale',behavior:'behavior',dialogue:'dialogue'}))$(id).value=o[key];$('tint').value=o.tint||o.parts[0]?.color||'#9f8aff';}
   for(const id of ['duplicate','delete','focus','makeAsset'])$(id).disabled=!o;
 }
-function refresh(){scene?.load(world);$('worldName').value=world.name;$('sceneLabel').textContent=world.name;$('theme').value=world.theme;$('worldSize').value=world.size;$('objectCount').textContent=`${world.objects.length} objects`;$('emptyHint').hidden=world.objects.length>0||scene?.playing;$('undo').disabled=!past.length;$('redo').disabled=!future.length;renderSelection();}
-function loadProject(record){world=cleanWorld(record.world);projectId=record.projectId||uid();sourceId=record.sourceId||null;sourceOwner=record.sourceOwner||null;selected=[];past=[];future=[];refresh();scene?.home();autosave();}
+function refresh(){scene?.load(world);$('worldName').value=world.name;$('sceneLabel').textContent=world.name;$('theme').value=world.theme;$('worldSize').value=world.size;$('creator').value=world.creator||'';$('contributors').value=world.contributors||'';$('creditLine').textContent=[world.creator?'By '+world.creator:'',world.contributors?'With '+world.contributors:''].filter(Boolean).join(' · ');$('objectCount').textContent=`${world.objects.length} objects`;$('emptyHint').hidden=world.objects.length>0||scene?.playing;$('undo').disabled=!past.length;$('redo').disabled=!future.length;renderSelection();applyPermissions();}
+function loadProject(record){team?.detach();world=cleanWorld(record.world);projectId=record.projectId||uid();sourceId=record.sourceId||null;sourceOwner=record.sourceOwner||null;resumeTeam=record.teamState||null;if(team&&resumeTeam)team.attach(resumeTeam.access,resumeTeam.base);selected=[];past=[];future=[];refresh();scene?.home();autosave();}
 try{scene=new StudioScene($('viewport'),pick,text=>$('playMessage').textContent=text);
   const draft=read(namespace+'-draft',null);
   if(incoming?.world)loadProject({world:incoming.world,sourceId:incoming.sourceId,sourceOwner:incoming.owner});else if(draft?.world)loadProject(draft);else{refresh();scene.home();}
@@ -58,16 +62,18 @@ $('properties').onsubmit=e=>e.preventDefault();
 for(const [id,key] of Object.entries({objectName:'name',posX:'x',posY:'y',posZ:'z',rotation:'rotation',scale:'scale',behavior:'behavior',dialogue:'dialogue',tint:'tint'}))$(id).onchange=()=>{const numeric=['x','y','z','rotation','scale'].includes(key);if(!$(id).checkValidity()){notice('Check the number entered.');return;}change(()=>{for(const o of world.objects.filter(o=>selected.includes(o.id))){o[key]=numeric?Number($(id).value):$(id).value;}});};
 $('resetTint').onclick=()=>change(()=>world.objects.filter(o=>selected.includes(o.id)).forEach(o=>o.tint=''));
 $('worldName').onchange=()=>change(()=>world.name=$('worldName').value.trim()||'Untitled world');
+$('creator').onchange=()=>change(()=>world.creator=$('creator').value.trim());
+$('contributors').onchange=()=>change(()=>world.contributors=$('contributors').value.trim());
 $('theme').onchange=()=>change(()=>world.theme=$('theme').value);
 $('worldSize').onchange=()=>{if(!$('worldSize').checkValidity()){notice('Choose a platform size from 12 to 10,000.');return;}change(()=>world.size=Number($('worldSize').value));};
 $('expand').onclick=()=>change(()=>world.size=Math.min(10000,world.size+16));
 $('delete').onclick=()=>change(()=>{world.objects=world.objects.filter(o=>!selected.includes(o.id));selected=[];});
 $('duplicate').onclick=()=>{const copies=world.objects.filter(o=>selected.includes(o.id));if(world.objects.length+copies.length>400||world.objects.reduce((n,o)=>n+o.parts.length,0)+copies.reduce((n,o)=>n+o.parts.length,0)>6000){notice('Too many objects or model parts to duplicate.');return;}change(()=>{selected=copies.map(o=>{const copy=cleanObject({...o,x:o.x+1,z:o.z+1});world.objects.push(copy);return copy.id;});});};
-$('undo').onclick=()=>{if(!past.length||scene?.playing)return;future.push(snapshot());world=JSON.parse(past.pop());refresh();autosave();};
-$('redo').onclick=()=>{if(!future.length||scene?.playing)return;past.push(snapshot());world=JSON.parse(future.pop());refresh();autosave();};
+$('undo').onclick=()=>{if(!past.length||scene?.playing||!canEdit())return;future.push(snapshot());world=JSON.parse(past.pop());refresh();autosave();};
+$('redo').onclick=()=>{if(!future.length||scene?.playing||!canEdit())return;past.push(snapshot());world=JSON.parse(future.pop());refresh();autosave();};
 $('focus').onclick=()=>scene?.focus(selected[0]);$('zoomIn').onclick=()=>scene?.zoom(.8);$('zoomOut').onclick=()=>scene?.zoom(1.25);$('resetCamera').onclick=()=>scene?.home();
 $('newWorld').onclick=()=>{if(world.objects.length&&!confirm('Start a blank world? Save or export this project first if you want to keep it.'))return;loadProject({world:{name:'Untitled world',theme:'grass',size:32,objects:[]}});notice('A blank world, ready for your ideas.');};
-function saveProject(){if(!scene||scene.playing)return false;const record={projectId,sourceId,sourceOwner,world:clone(world),savedAt:new Date().toISOString()};const next=[record,...projects.filter(p=>p.projectId!==projectId)];if(persist(namespace+'-projects',next)){projects=next;notice('Project saved on this device. Export a file for a portable backup.');autosave();return true;}return false;}
+function saveProject(){if(!scene||scene.playing)return false;const record={projectId,sourceId,sourceOwner,world:clone(world),teamState:teamState(),savedAt:new Date().toISOString()};const next=[record,...projects.filter(p=>p.projectId!==projectId)];if(persist(namespace+'-projects',next)){projects=next;notice('Project saved on this device. Export a file for a portable backup.');autosave();return true;}return false;}
 $('saveProject').onclick=saveProject;
 $('openProject').onclick=()=>{const list=$('projectList');list.replaceChildren();if(!projects.length){list.textContent='No saved projects yet. Use Save to keep your first world.';}
   for(const p of projects){const row=document.createElement('div');row.className='project-row';const open=document.createElement('button');open.textContent=p.world?.name||'Saved world';const small=document.createElement('small');small.textContent=new Date(p.savedAt).toLocaleString();open.append(small);open.onclick=()=>{if(world.objects.length&&!confirm('Open this project? Save or export the current world first to keep it.'))return;try{loadProject(p);$('projectDialog').close();notice('Project opened.');}catch(e){notice(e.message);}};const del=document.createElement('button');del.textContent='Delete';del.setAttribute('aria-label','Delete saved project '+p.world?.name);del.onclick=()=>{if(!confirm('Delete this saved project?'))return;const next=projects.filter(x=>x.projectId!==p.projectId);if(persist(namespace+'-projects',next)){projects=next;row.remove();}};row.append(open,del);list.append(row);}$('projectDialog').showModal();};
@@ -81,15 +87,48 @@ $('assetForm').onsubmit=e=>{e.preventDefault();const items=world.objects.filter(
   const parts=items.flatMap(o=>o.parts.map(p=>{const a=o.rotation*Math.PI/180,c=Math.cos(a),s=Math.sin(a);return cleanPart({...p,x:o.x-center.x+(p.x*c+p.z*s)*o.scale,y:o.y-center.y+p.y*o.scale,z:o.z-center.z+(-p.x*s+p.z*c)*o.scale,sx:p.sx*o.scale,sy:p.sy*o.scale,sz:p.sz*o.scale,ry:p.ry+o.rotation,color:o.tint||p.color});}));
   const asset={id:uid(),name:$('assetName').value.trim()||'Custom asset',category:'Custom',icon:'✦',parts,behavior:'idle'};const next=[...customAssets,asset];if(persist(namespace+'-assets',next)){customAssets=next;activeAsset=asset;category='Custom';$('search').value='';[...$('categories').children].forEach(b=>b.classList.toggle('active',b.textContent==='Custom'));setTool('place');renderAssets();$('assetDialog').close();notice(`${asset.name} is now in your Custom Toolbox.`);}
 };
-$('sendWorld').onclick=()=>{if(!saveProject())return;try{const token='robox-studio-transfer-'+uid();localStorage.setItem(token,JSON.stringify({package:packWorld(world),sourceId,owner:sourceOwner}));location.href='../robox-2-0/?version=28&studioImport='+encodeURIComponent(token);}catch(e){notice('Could not send this world. Export a file and import it in Robox.');}};
+$('sendWorld').onclick=()=>{if(!saveProject())return;try{const token='robox-studio-transfer-'+uid();localStorage.setItem(token,JSON.stringify({package:packWorld(world),sourceId,owner:sourceOwner}));location.href='../robox-2-0/?version=29&studioImport='+encodeURIComponent(token);}catch(e){notice('Could not send this world. Export a file and import it in Robox.');}};
 function togglePlay(){if(!scene)return;const play=!scene.playing;if(play){scene.start(avatar);notice('Play test started. Changes during play are reset when you stop.');}else{scene.stop();scene.home();renderSelection();notice('Back in the editor. Your objects are unchanged.');}
   document.body.classList.toggle('playing',play);$('play').textContent=play?'■ Stop test':'▶ Play test';$('playHud').hidden=!play;$('touchPad').hidden=!play;$('sceneTag').textContent=play?'PLAY TEST':'EDIT MODE';$('emptyHint').hidden=play||world.objects.length>0;$('playerLabel').textContent=(avatar.name||'Builder')+' · Play test';
-  for(const id of ['openProject','saveProject','sendWorld','newWorld','importWorld','exportWorld','undo','redo','worldName'])$(id).disabled=play;if(!play){$('undo').disabled=!past.length;$('redo').disabled=!future.length;}scene.resize();
+  for(const id of ['openProject','saveProject','sendWorld','newWorld','importWorld','exportWorld','undo','redo','worldName','teamButton'])$(id).disabled=play;if(!play){$('undo').disabled=!past.length;$('redo').disabled=!future.length;applyPermissions();}scene.resize();
 }
 $('play').onclick=togglePlay;
 for(const b of document.querySelectorAll('[data-key]')){b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);scene?.keys.add(b.dataset.key);};b.onpointerup=b.onpointercancel=()=>scene?.keys.delete(b.dataset.key);}
 window.addEventListener('keydown',e=>{if(/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;if(e.key==='Escape'&&scene?.playing){togglePlay();return;}if(e.ctrlKey||e.metaKey){if(e.key.toLowerCase()==='z'){e.preventDefault();$(e.shiftKey?'redo':'undo').click();}if(e.key.toLowerCase()==='s'){e.preventDefault();saveProject();}}else if(e.key==='Delete')$('delete').click();});
 window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue='';}});
+function applyPermissions(){
+  const editable=canEdit(),owner=!team?.access||team.access.role==='owner';document.body.classList.toggle('team-readonly',!editable);
+  for(const input of document.querySelectorAll('#properties input,#properties select,#properties textarea,.world-settings input,.world-settings select'))input.disabled=!editable;
+  for(const id of ['creator','contributors'])$(id).disabled=!editable||!owner;
+  $('worldName').disabled=!editable;for(const id of ['expand','duplicate','delete'])$(id).disabled=!editable||(['duplicate','delete'].includes(id)&&!selected.length);
+  $('teamOwner').hidden=!team?.access||!owner||team.access.blocked;$('startTeam').hidden=!!team?.access;$('leaveTeam').hidden=!team?.access;$('deleteShared').hidden=!team?.access||!owner||team.access.blocked;
+}
+let sharedLibrary=read(namespace+'-shared',[]);if(!Array.isArray(sharedLibrary))sharedLibrary=[];
+function rememberShared(){if(!team?.access)return;const record={access:clone(team.access),name:world.name};sharedLibrary=[record,...sharedLibrary.filter(p=>p.access.projectId!==record.access.projectId)];persist(namespace+'-shared',sharedLibrary);}
+function backupConflict(w){const record={projectId:uid(),world:clone(w),savedAt:new Date().toISOString()};record.world.name=(record.world.name+' (conflict copy)').slice(0,32);const next=[record,...projects];if(persist(namespace+'-projects',next))projects=next;else throw new Error('Cannot store conflict copy. Export your world before reconnecting.');}
+function renderMembers(r){
+  const host=$('teamMembers');host.replaceChildren();for(const m of r.members||[]){const row=document.createElement('div');row.className='member-row';const name=document.createElement('span');name.textContent=m.name;const state=document.createElement('small');state.textContent=m.role+' · '+(Date.now()-m.lastSeen<15000?'online':'away');name.append(state);row.append(name);
+    if(team?.access?.role==='owner'&&m.role!=='owner'){const sel=document.createElement('select');sel.setAttribute('aria-label','Permission for '+m.name);for(const [value,label]of [['editor','Can edit'],['viewer','Can view'],['remove','Remove']]){const option=document.createElement('option');option.value=value;option.textContent=label;sel.append(option);}sel.value=m.role;sel.onchange=async()=>{try{await team.request('permission',{targetId:m.id,role:sel.value});await team.sync();}catch(e){notice(e.message);}};row.append(sel);}host.append(row);}
+  applyPermissions();rememberShared();
+}
+team=new TeamProject({world:()=>world,paused:()=>!!scene?.playing||$('assetDialog').open||!!document.activeElement?.closest('#properties,.world-settings,.world-title'),
+  status:text=>{$('teamStatus').textContent=text;$('teamMessage').textContent=text;},
+  backup:backupConflict,save:()=>{autosave();rememberShared();},locked:message=>{notice(message);applyPermissions();},members:renderMembers,
+  receive:(next,r)=>{world=cleanWorld(next);past=[];future=[];refresh();renderMembers(r);autosave();}
+});
+if(resumeTeam){team.attach(resumeTeam.access,resumeTeam.base);team.sync();}
+$('teamName').value=avatar.name||'Builder';
+let pendingInvite=new URLSearchParams(location.hash.slice(1)).get('invite');
+if(pendingInvite){history.replaceState(null,'',location.pathname+location.search);$('joinTeam').hidden=false;$('teamDialog').showModal();$('teamMessage').textContent='You have an invitation. Choose your display name and accept to join.';}
+$('teamButton').onclick=()=>{applyPermissions();const host=$('sharedProjects');host.replaceChildren();for(const saved of sharedLibrary){const b=document.createElement('button');b.textContent=saved.name;b.onclick=async()=>{if(team?.access&&team.access.projectId!==saved.access.projectId)saveProject();else if(!team?.access&&world.objects.length)saveProject();sourceId=null;sourceOwner=null;projectId=uid();team.attach(saved.access,null);await team.sync();};host.append(b);}$('teamDialog').showModal();team.sync();};
+async function teamAction(button,fn){button.disabled=true;try{await fn();}catch(e){notice(e.message);$('teamMessage').textContent=e.message;}finally{button.disabled=false;applyPermissions();}}
+$('startTeam').onclick=()=>teamAction($('startTeam'),async()=>{saveProject();world=cleanWorld(world);if(!world.creator)world.creator=$('teamName').value.trim()||'Builder';await team.create(world,$('teamName').value);rememberShared();autosave();await team.sync();});
+$('joinTeam').onclick=()=>teamAction($('joinTeam'),async()=>{if(world.objects.length)saveProject();sourceId=null;sourceOwner=null;projectId=uid();await team.join(pendingInvite,$('teamName').value);pendingInvite=null;$('joinTeam').hidden=true;rememberShared();autosave();});
+$('createInvite').onclick=()=>teamAction($('createInvite'),async()=>{const r=await team.request('invite',{role:$('inviteRole').value});const url=new URL('./',location.href);url.hash=new URLSearchParams({invite:r.invite}).toString();$('inviteLink').value=url.href;});
+$('copyInvite').onclick=async()=>{if(!$('inviteLink').value)return;try{await navigator.clipboard.writeText($('inviteLink').value);$('teamMessage').textContent='Invite link copied. Send it to one helper.';}catch{$('inviteLink').select();$('teamMessage').textContent='Select and copy the invite link.';}};
+$('cancelInvites').onclick=()=>teamAction($('cancelInvites'),async()=>{await team.request('cancelInvites');$('inviteLink').value='';$('teamMessage').textContent='All unused invites cancelled.';});
+$('leaveTeam').onclick=()=>{team.detach();projectId=uid();sourceId=null;sourceOwner=null;past=[];future=[];refresh();autosave();notice('Working on a local copy. Shared project is unchanged.');};
+$('deleteShared').onclick=()=>{if(!confirm('Delete the shared project for everyone? Your current world will remain as a local copy.'))return;teamAction($('deleteShared'),async()=>{const id=team.access.projectId;await team.request('delete');sharedLibrary=sharedLibrary.filter(x=>x.access.projectId!==id);persist(namespace+'-shared',sharedLibrary);$('leaveTeam').click();});};
 renderAssets();setTool('select');if(params.has('play')&&scene)togglePlay();
 if('serviceWorker' in navigator&&location.protocol!=='file:'){
   navigator.serviceWorker.register('./sw.js').then(()=>navigator.serviceWorker.ready).then(()=>$('offlineState').textContent='Ready for offline use').catch(()=>$('offlineState').textContent='Offline setup unavailable');
