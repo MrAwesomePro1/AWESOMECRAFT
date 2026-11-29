@@ -285,10 +285,9 @@
       if (stored && typeof stored === 'object' && !Array.isArray(stored)) accounts = stored;
     } catch (_) { accounts = {}; }
     const current = readSavedAccount();
-    if (current?.username && current.profile) {
+    if (typeof current?.username === 'string' && current.username && current.profile && typeof current.profile === 'object') {
       const key = current.username.toLowerCase();
       accounts[key] = current;
-      localStorage.setItem('robox-accounts', JSON.stringify(accounts));
     }
     return accounts;
   };
@@ -299,7 +298,7 @@
     writeAccounts(accounts);
     localStorage.setItem('robox-account', JSON.stringify(account));
   };
-  const savedAccountList = () => Object.values(readAccounts()).filter(account => account?.username && account.profile);
+  const savedAccountList = () => Object.values(readAccounts()).filter(account => typeof account?.username === 'string' && account.username && account.profile && typeof account.profile === 'object');
   const readPublishedGames = () => {
     try {
       const games = JSON.parse(localStorage.getItem('robox-published-games') || '[]');
@@ -610,7 +609,8 @@
   $$('[data-view]').forEach(button => button.addEventListener('click', () => switchView(button.dataset.view)));
 
   const updateNotes = [
-    { version:'UPDATE 29 • LATEST', badge:'UPDATE 29', title:'Build Together', summary:'Invite people to help build a shared Robox Studio world across devices, and add creator and contributor credits.', features:['Build together with one-use editor or viewer invitations and owner-managed permissions','Different-object edits merge; overlapping edits are preserved as local conflict copies','Created by and contributor credits travel with world files; Create World was removed from the main Robox screen'] },
+    { version:'UPDATE 30 • LATEST', badge:'UPDATE 30', title:'Accounts & World Editing', summary:'Switch saved accounts from Home, Settings, or the welcome screen, and reopen any world you own to keep building.', features:['The account chooser opens even when browser storage is full, with clear messages if a switch cannot be saved','Edit World reopens Studio creations in Studio and older worlds in Build mode without losing machines or brainrots','Refreshed offline files so the latest account controls load together'] },
+    { version:'UPDATE 29', badge:'UPDATE 29', title:'Build Together', summary:'Invite people to help build a shared Robox Studio world across devices, and add creator and contributor credits.', features:['Build together with one-use editor or viewer invitations and owner-managed permissions','Different-object edits merge; overlapping edits are preserved as local conflict copies','Created by and contributor credits travel with world files; Create World was removed from the main Robox screen'] },
     { version:'UPDATE 28', badge:'UPDATE 28', title:'Robox Studio', summary:'Build on the separate Robox Studio website with a real 3D editor and a library of food, animals, NPCs, scenery, and parts.', features:['Place, move, resize, recolor, duplicate, and delete objects; undo and redo edits','Make custom assets from selected parts; add wandering, following, collecting, and dialogue behaviors','Test with your avatar, save projects, export world files, and send Studio worlds back to Robox'] },
     { version:'UPDATE 27', badge:'UPDATE 27', title:'All Systems Lab', summary:'The Platform page now includes an interactive lab for every system you asked for, from game creation and Robux economy to safety, discovery, engine upgrades, social audio, commerce, and data tools.', features:['Filter every requested feature by Core, Creator, Economy, Safety, Engine, Discovery, Social, Commerce, Data, and History','Click any system to boot its simulator and see whether it is ready, simulated, or roadmap','Includes the full pasted list without pretending external real-money or biometric systems are already connected'] },
     { version:'UPDATE 26', badge:'UPDATE 26', title:'Offline App', summary:'Robox now caches the app shell, core files, main image, world templates, and download package so it can reopen after the first online visit.', features:['New web app manifest for installing or saving Robox','Service worker caches the main game, styles, scripts, image, templates, and ZIP','Offline reload support after opening the public link once while online'] },
@@ -733,7 +733,7 @@
     window.addEventListener('load', () => {
       navigator.serviceWorker.register('./sw.js').then(() => navigator.serviceWorker.ready).then(() => {
         navigator.storage?.persist?.().catch(() => {});
-        const flag = 'robox-offline-ready-v29';
+        const flag = 'robox-offline-ready-v30';
         if (!localStorage.getItem(flag)) {
           localStorage.setItem(flag, 'yes');
           showToast('Offline ready', 'Robox can reopen after this first online visit');
@@ -802,7 +802,7 @@
   }
   function injectRobuxStoreUI() {
     const download = $('#downloadGameButton');
-    if (download) download.href = appConfig.downloadFile || 'robox-update-29-download.zip';
+    if (download) download.href = appConfig.downloadFile || 'robox-update-30-download.zip';
     const walletPill = $('#walletCoins')?.closest('.coin-pill');
     if (walletPill && !$('#topRobuxButton')) walletPill.insertAdjacentElement('afterend', makeRobuxButton('topRobuxButton', 'robux-store-button top-robux-button', 'BUY'));
     if ($('#downloadGameButton') && !$('#homeRobuxButton')) $('#downloadGameButton').insertAdjacentElement('beforebegin', makeRobuxButton('homeRobuxButton', 'home-robux-button', 'BUY ROBUX'));
@@ -1686,13 +1686,14 @@
       fileButton.dataset.worldExport = world.id;
       fileButton.textContent = 'EXPORT FILE';
       card.append(fileButton);
-      if (world.studioMode) {
-        const studioButton = document.createElement('button');
-        studioButton.className = 'world-studio-edit';
-        studioButton.textContent = 'EDIT IN STUDIO';
-        studioButton.onclick = () => openStudio(world);
-        card.append(studioButton);
-      }
+      const editButton = document.createElement('button');
+      editButton.type = 'button';
+      editButton.className = 'world-studio-edit';
+      editButton.dataset.worldEdit = world.id;
+      editButton.textContent = 'EDIT WORLD';
+      editButton.setAttribute('aria-label', `Edit ${world.name}`);
+      editButton.title = world.studioMode ? 'Open this world in Robox Studio' : 'Open this world with building controls enabled';
+      card.append(editButton);
       if (world.published) {
         const roomButton = document.createElement('button');
         roomButton.className = 'world-room-owner-btn';
@@ -1700,6 +1701,10 @@
         roomButton.textContent = '◎ CREATE ROOM';
         card.append(roomButton);
       }
+      const actions = document.createElement('div');
+      actions.className = 'world-edit-actions';
+      for (const button of $$('.world-publish-btn,.world-access-btn,.world-room-owner-btn,.world-delete-btn', card)) actions.append(button);
+      card.append(actions);
     });
   }
 
@@ -1797,6 +1802,14 @@
     saveProfile(); closeWorldCreator(); switchView('discover'); beep(920, .15);
   });
   $('#gameGrid').addEventListener('click', event => {
+    const editButton = event.target.closest('[data-world-edit]');
+    if (editButton) {
+      const world = profile.worlds.find(item => item.id === editButton.dataset.worldEdit);
+      if (!world) { showToast('World unavailable', 'Switch to the account that owns this world.'); return; }
+      if (world.studioMode) openStudio(world);
+      else { launchGame(world.id); setBuildMode(true); showToast('Editing your world', 'Changes save automatically. Leave the world when you are finished.'); }
+      return;
+    }
     const roomButton = event.target.closest('[data-create-room]');
     if (roomButton) { enterPublicRoom(roomButton.dataset.createRoom, 'create'); return; }
     const accessButton = event.target.closest('[data-world-access]');
@@ -1998,15 +2011,21 @@
 
   const settingsModal = $('#settingsModal');
   const accountSwitcherModal = $('#accountSwitcherModal');
+  let accountSwitcherTrigger = null;
+  function accountSwitchError(error) {
+    $('#accountSwitchMessage').textContent = error?.name === 'QuotaExceededError'
+      ? 'This device’s storage is full, so the switch could not be saved. Your saved accounts are unchanged. Export your worlds before freeing browser storage.'
+      : 'Could not switch accounts. Your saved profiles are still on this device. Reload this page and try again.';
+  }
   function renderSavedAccounts() {
-    const current = sessionMode === 'account' ? readSavedAccount()?.username?.toLowerCase() : null;
+    const current = sessionMode === 'account' ? profile.name.toLowerCase() : null;
     const accounts = savedAccountList().sort((a, b) => (a.username.toLowerCase() === current ? -1 : b.username.toLowerCase() === current ? 1 : a.username.localeCompare(b.username)));
     const list = $('#savedAccountsList');
     if (!accounts.length) { list.innerHTML = '<div class="account-switch-empty">No saved accounts yet.</div>'; return; }
     list.innerHTML = accounts.map(account => {
       const isCurrent = account.username.toLowerCase() === current;
       const worldCount = Array.isArray(account.profile.worlds) ? account.profile.worlds.length : 0;
-      return `<button class="saved-account-row ${isCurrent ? 'current' : ''}" data-switch-account="${account.username.toLowerCase()}" ${isCurrent ? 'disabled' : ''}><span class="saved-account-avatar">${escapeHTML(account.username.charAt(0).toUpperCase())}</span><span><b>${escapeHTML(account.username)}</b><small>Level ${account.profile.level || 1} • ${worldCount} world${worldCount === 1 ? '' : 's'}</small></span><em>${isCurrent ? 'CURRENT' : 'SWITCH'}</em></button>`;
+      return `<button type="button" class="saved-account-row ${isCurrent ? 'current' : ''}" data-switch-account="${escapeHTML(account.username.toLowerCase())}" ${isCurrent ? 'disabled' : ''}><span class="saved-account-avatar">${escapeHTML(account.username.charAt(0).toUpperCase())}</span><span><b>${escapeHTML(account.username)}</b><small>Level ${escapeHTML(account.profile.level || 1)} • ${worldCount} world${worldCount === 1 ? '' : 's'}</small></span><em>${isCurrent ? 'CURRENT' : 'SWITCH'}</em></button>`;
     }).join('');
   }
   function showAccountScreen(mode = 'signin', username = '') {
@@ -2027,25 +2046,59 @@
   $$('[data-close]').forEach(button => button.addEventListener('click', () => settingsModal.classList.remove('show')));
   settingsModal.addEventListener('click', e => { if (e.target === settingsModal) settingsModal.classList.remove('show'); });
   function openAccountSwitcher() {
+    accountSwitcherTrigger = document.activeElement;
     settingsModal.classList.remove('show');
-    renderSavedAccounts();
     accountSwitcherModal.classList.add('show');
+    $('#accountSwitchMessage').textContent = '';
+    try { renderSavedAccounts(); } catch (error) { accountSwitchError(error); }
+    accountSwitcherModal.querySelector('[data-close-account-switch]').focus();
+  }
+  function closeAccountSwitcher() {
+    accountSwitcherModal.classList.remove('show');
+    accountSwitcherTrigger?.focus();
   }
   $('#switchAccountButton').addEventListener('click', openAccountSwitcher);
   $('#homeSwitchAccountButton').addEventListener('click', openAccountSwitcher);
-  $$('[data-close-account-switch]').forEach(button => button.addEventListener('click', () => accountSwitcherModal.classList.remove('show')));
-  accountSwitcherModal.addEventListener('click', event => { if (event.target === accountSwitcherModal) accountSwitcherModal.classList.remove('show'); });
+  $('#welcomeSwitchAccountButton').addEventListener('click', openAccountSwitcher);
+  $$('[data-close-account-switch]').forEach(button => button.addEventListener('click', closeAccountSwitcher));
+  accountSwitcherModal.addEventListener('click', event => { if (event.target === accountSwitcherModal) closeAccountSwitcher(); });
+  accountSwitcherModal.addEventListener('keydown', event => {
+    if (event.key === 'Escape') { event.stopPropagation(); closeAccountSwitcher(); }
+    if (event.key === 'Tab') {
+      const buttons = [...accountSwitcherModal.querySelectorAll('button:not(:disabled)')];
+      const first = buttons[0], last = buttons[buttons.length - 1];
+      if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+      else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+    }
+  });
   $('#savedAccountsList').addEventListener('click', event => {
     const button = event.target.closest('[data-switch-account]');
     if (!button || button.disabled) return;
-    const account = readAccounts()[button.dataset.switchAccount];
-    if (!account) { renderSavedAccounts(); return; }
-    if (!account.profile?.ageVerified) { showAccountScreen('signin', account.username); return; }
-    if (game.active) leaveGame();
-    accountSwitcherModal.classList.remove('show');
-    rememberAccount(account);
-    enterSession(account.profile, 'account');
-    showToast('Account switched', `Now playing as ${account.username}`);
+    const previousProfile = profile, previousMode = sessionMode;
+    let savedState = [];
+    $('#accountSwitchMessage').textContent = '';
+    try {
+      const account = readAccounts()[button.dataset.switchAccount];
+      if (!account?.profile) { renderSavedAccounts(); return; }
+      if (!account.profile.ageVerified) { showAccountScreen('signin', account.username); return; }
+      savedState = ['robox-accounts','robox-account','robox-world-library'].map(key => [key, localStorage.getItem(key)]);
+      if (game.active) leaveGame();
+      enterSession(account.profile, 'account');
+      closeAccountSwitcher();
+      showToast('Account switched', `Now playing as ${account.username}`);
+    } catch (error) {
+      // A switch updates several legacy save keys. Restore earlier writes if a later one fails.
+      for (const [key, value] of savedState) {
+        try {
+          if (localStorage.getItem(key) !== value) {
+            if (value === null) localStorage.removeItem(key);
+            else localStorage.setItem(key, value);
+          }
+        } catch (_) { /* Keep the original error visible; never clear unrelated saved data. */ }
+      }
+      profile = previousProfile; sessionMode = previousMode;
+      accountSwitchError(error);
+    }
   });
   $('#addAnotherAccount').addEventListener('click', () => showAccountScreen('create'));
   $('#signOutButton').addEventListener('click', () => {
