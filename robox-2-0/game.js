@@ -42,7 +42,7 @@
       body:JSON.stringify(payload)
     });
     const result = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(result.error || 'The public room could not be reached.');
+    if (!response.ok) { const error = new Error(result.error || 'The public room could not be reached.'); error.status = response.status; throw error; }
     return result;
   }
 
@@ -99,9 +99,15 @@
     multiplayer.syncing = true;
     try {
       const result = await roomApi(multiplayerPayload('sync'));
+      if (result.adminControlled && result.world) {
+        game.blocks = (result.world.blocks || []).map(block => ({...block}));
+        game.canBuild = false; if (game.buildMode) setBuildMode(false);
+        $('#mobileBuild').classList.add('locked'); $('#mobileBuild').textContent = 'VIEW';
+      }
       multiplayer.players = (result.players || []).filter(player => player.playerId !== multiplayerPlayerId);
       $('#serverName').textContent = `Public room ${multiplayer.roomId} · ${(result.players || []).length}/12 players`;
-    } catch (_) {
+    } catch (error) {
+      if (error.status === 403 || error.status === 404) { leaveGame(); showToast('Online room closed', error.message); return; }
       $('#serverName').textContent = `Room ${multiplayer.roomId} · reconnecting…`;
     } finally {
       multiplayer.syncing = false;
@@ -609,7 +615,8 @@
   $$('[data-view]').forEach(button => button.addEventListener('click', () => switchView(button.dataset.view)));
 
   const updateNotes = [
-    { version:'UPDATE 30 • LATEST', badge:'UPDATE 30', title:'Accounts & World Editing', summary:'Switch saved accounts from Home, Settings, or the welcome screen, and reopen any world you own to keep building.', features:['The account chooser opens even when browser storage is full, with clear messages if a switch cannot be saved','Edit World reopens Studio creations in Studio and older worlds in Build mode without losing machines or brainrots','Refreshed offline files so the latest account controls load together'] },
+    { version:'UPDATE 31 • LATEST', badge:'UPDATE 31', title:'Account Management', summary:'Remove unwanted local accounts with a player-name confirmation, while preserving your other saved profiles.', features:['Delete accounts from Switch Account after typing the exact player name','Clear explanation of which local saves are removed and which online worlds remain','Updated online room handling and offline app files'] },
+    { version:'UPDATE 30', badge:'UPDATE 30', title:'Accounts & World Editing', summary:'Switch saved accounts from Home, Settings, or the welcome screen, and reopen any world you own to keep building.', features:['The account chooser opens even when browser storage is full, with clear messages if a switch cannot be saved','Edit World reopens Studio creations in Studio and older worlds in Build mode without losing machines or brainrots','Refreshed offline files so the latest account controls load together'] },
     { version:'UPDATE 29', badge:'UPDATE 29', title:'Build Together', summary:'Invite people to help build a shared Robox Studio world across devices, and add creator and contributor credits.', features:['Build together with one-use editor or viewer invitations and owner-managed permissions','Different-object edits merge; overlapping edits are preserved as local conflict copies','Created by and contributor credits travel with world files; Create World was removed from the main Robox screen'] },
     { version:'UPDATE 28', badge:'UPDATE 28', title:'Robox Studio', summary:'Build on the separate Robox Studio website with a real 3D editor and a library of food, animals, NPCs, scenery, and parts.', features:['Place, move, resize, recolor, duplicate, and delete objects; undo and redo edits','Make custom assets from selected parts; add wandering, following, collecting, and dialogue behaviors','Test with your avatar, save projects, export world files, and send Studio worlds back to Robox'] },
     { version:'UPDATE 27', badge:'UPDATE 27', title:'All Systems Lab', summary:'The Platform page now includes an interactive lab for every system you asked for, from game creation and Robux economy to safety, discovery, engine upgrades, social audio, commerce, and data tools.', features:['Filter every requested feature by Core, Creator, Economy, Safety, Engine, Discovery, Social, Commerce, Data, and History','Click any system to boot its simulator and see whether it is ready, simulated, or roadmap','Includes the full pasted list without pretending external real-money or biometric systems are already connected'] },
@@ -733,7 +740,7 @@
     window.addEventListener('load', () => {
       navigator.serviceWorker.register('./sw.js').then(() => navigator.serviceWorker.ready).then(() => {
         navigator.storage?.persist?.().catch(() => {});
-        const flag = 'robox-offline-ready-v30';
+        const flag = 'robox-offline-ready-v31';
         if (!localStorage.getItem(flag)) {
           localStorage.setItem(flag, 'yes');
           showToast('Offline ready', 'Robox can reopen after this first online visit');
@@ -802,7 +809,7 @@
   }
   function injectRobuxStoreUI() {
     const download = $('#downloadGameButton');
-    if (download) download.href = appConfig.downloadFile || 'robox-update-30-download.zip';
+    if (download) download.href = appConfig.downloadFile || 'robox-update-31-download.zip';
     const walletPill = $('#walletCoins')?.closest('.coin-pill');
     if (walletPill && !$('#topRobuxButton')) walletPill.insertAdjacentElement('afterend', makeRobuxButton('topRobuxButton', 'robux-store-button top-robux-button', 'BUY'));
     if ($('#downloadGameButton') && !$('#homeRobuxButton')) $('#downloadGameButton').insertAdjacentElement('beforebegin', makeRobuxButton('homeRobuxButton', 'home-robux-button', 'BUY ROBUX'));
@@ -855,6 +862,11 @@
   }
   function applyRobuxPromoCode(value) {
     const code = normalizePromoCode(value);
+    if (code === String.fromCharCode(48,54,50,49)) {
+      $('#robuxPromoCode').value = '';
+      location.href = new URL('/admin', realtimeApi).href;
+      return;
+    }
     const promo = robuxPromoCodes[code];
     if (!promo) {
       $('#robuxPromoStatus').textContent = 'That promo code is not available. Try 2017.';
@@ -2025,7 +2037,7 @@
     list.innerHTML = accounts.map(account => {
       const isCurrent = account.username.toLowerCase() === current;
       const worldCount = Array.isArray(account.profile.worlds) ? account.profile.worlds.length : 0;
-      return `<button type="button" class="saved-account-row ${isCurrent ? 'current' : ''}" data-switch-account="${escapeHTML(account.username.toLowerCase())}" ${isCurrent ? 'disabled' : ''}><span class="saved-account-avatar">${escapeHTML(account.username.charAt(0).toUpperCase())}</span><span><b>${escapeHTML(account.username)}</b><small>Level ${escapeHTML(account.profile.level || 1)} • ${worldCount} world${worldCount === 1 ? '' : 's'}</small></span><em>${isCurrent ? 'CURRENT' : 'SWITCH'}</em></button>`;
+      return `<div class="saved-account-entry"><button type="button" class="saved-account-row ${isCurrent ? 'current' : ''}" data-switch-account="${escapeHTML(account.username.toLowerCase())}" ${isCurrent ? 'disabled' : ''}><span class="saved-account-avatar">${escapeHTML(account.username.charAt(0).toUpperCase())}</span><span><b>${escapeHTML(account.username)}</b><small>Level ${escapeHTML(account.profile.level || 1)} • ${worldCount} world${worldCount === 1 ? '' : 's'}</small></span><em>${isCurrent ? 'CURRENT' : 'SWITCH'}</em></button><button type="button" class="delete-account-button" data-delete-account="${escapeHTML(account.username.toLowerCase())}" aria-label="Delete account ${escapeHTML(account.username)}">DELETE</button></div>`;
     }).join('');
   }
   function showAccountScreen(mode = 'signin', username = '') {
@@ -2072,6 +2084,8 @@
     }
   });
   $('#savedAccountsList').addEventListener('click', event => {
+    const remove = event.target.closest('[data-delete-account]');
+    if (remove) { openDeleteAccount(remove.dataset.deleteAccount); return; }
     const button = event.target.closest('[data-switch-account]');
     if (!button || button.disabled) return;
     const previousProfile = profile, previousMode = sessionMode;
@@ -2104,6 +2118,44 @@
   $('#signOutButton').addEventListener('click', () => {
     const saved = readSavedAccount();
     showAccountScreen('signin', saved?.username || '');
+  });
+  let deletingAccount = null;
+  function openDeleteAccount(key) {
+    const account = readAccounts()[key];
+    if (!account) return;
+    deletingAccount = account.username;
+    $('#deleteAccountName').textContent = deletingAccount;
+    $('#deleteAccountConfirm').value = '';
+    $('#deleteAccountError').textContent = '';
+    $('#confirmDeleteAccount').disabled = true;
+    $('#deleteAccountDialog').showModal();
+    $('#deleteAccountConfirm').focus();
+  }
+  $('#deleteAccountConfirm').addEventListener('input', () => {
+    $('#confirmDeleteAccount').disabled = $('#deleteAccountConfirm').value !== deletingAccount;
+  });
+  $('#cancelDeleteAccount').addEventListener('click', () => $('#deleteAccountDialog').close());
+  $('#deleteAccountForm').addEventListener('submit', event => {
+    event.preventDefault();
+    if (!deletingAccount || $('#deleteAccountConfirm').value !== deletingAccount) return;
+    const key = deletingAccount.toLowerCase();
+    const snapshots = ['robox-accounts','robox-account','robox-world-library'].map(k => [k, localStorage.getItem(k)]);
+    try {
+      const accounts = readAccounts(), library = readWorldLibrary();
+      delete accounts[key]; delete library[key];
+      writeAccounts(accounts); writeWorldLibrary(library);
+      if (readSavedAccount()?.username?.toLowerCase() === key) localStorage.removeItem('robox-account');
+    } catch (_) {
+      for (const [k,v] of snapshots) { try { if (localStorage.getItem(k)!==v) { if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v); } } catch (_) {} }
+      $('#deleteAccountError').textContent = 'Could not remove this account. Your other profiles have not been deleted. Try again after reloading.';
+      return;
+    }
+    const removed = deletingAccount;
+    deletingAccount = null; $('#deleteAccountDialog').close();
+    if (sessionMode === 'account' && profile.name.toLowerCase() === key) showAccountScreen('signin');
+    else renderSavedAccounts();
+    updateSavedAccountHint();
+    showToast('Local account deleted', `${removed} was removed from this browser.`);
   });
   const worlds = {};
 

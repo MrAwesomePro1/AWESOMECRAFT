@@ -1,5 +1,7 @@
 # Robox
 
+Update 31 adds local account deletion with exact player-name confirmation. It removes that main-game profile and its recovery worlds only; published worlds, Studio projects, and banking wallets are preserved. Two private one-use invitations authorize online admin tools on the separate server origin. No shop code or local profile flag grants moderation powers. Online moderation supports published-world removal/restoration, controlled block/machine placement, and name-based bans; offline play and changed-name ban evasion remain limitations of device-local profiles.
+
 Update 30 fixes account switching: the account list no longer writes to storage just to open, storage errors are shown in the chooser, and the welcome screen includes Switch Account. Every owned world has Edit World: Studio worlds reopen in Studio and transfer back into the same world; legacy worlds start in Build mode to preserve their blocks, Robux machines, and brainrot gameplay. Refresh the online page once to cache the updated offline files. Accounts remain local to the same browser and device.
 
 Update 29 adds live, server-backed shared Studio projects with editor/viewer invitations, owner permissions, conflict copies, and creator/contributor credits. The main Robox Create World button is removed; the Studio link opens the editor. Collaboration is for editing; shared multiplayer play remains a separate capability.
