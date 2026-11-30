@@ -1,4 +1,4 @@
-const ROBOX_CACHE = 'robox-offline-v31';
+const ROBOX_CACHE = 'robox-offline-v32';
 const ROBOX_CORE_ASSETS = [
   './',
   './index.html',
@@ -8,8 +8,9 @@ const ROBOX_CORE_ASSETS = [
   './update-29.css?v=29',
   './update-30.css?v=30',
   './update-31.css?v=31',
-  './config.js?v=31',
-  './game.js?v=31',
+  './update-32.css?v=32',
+  './config.js?v=32',
+  './game.js?v=32',
   './version.json',
   './manifest.webmanifest',
   './assets/robox-main-screen.png',

@@ -615,7 +615,8 @@
   $$('[data-view]').forEach(button => button.addEventListener('click', () => switchView(button.dataset.view)));
 
   const updateNotes = [
-    { version:'UPDATE 31 • LATEST', badge:'UPDATE 31', title:'Account Management', summary:'Remove unwanted local accounts with a player-name confirmation, while preserving your other saved profiles.', features:['Delete accounts from Switch Account after typing the exact player name','Clear explanation of which local saves are removed and which online worlds remain','Updated online room handling and offline app files'] },
+    { version:'UPDATE 32 • LATEST', badge:'UPDATE 32', title:'Shop Admin Access', summary:'Find the Admin Panel at the top of the Robux shop.', features:['Open the admin panel directly from the top of the shop','Type a one-time activation code instead of using an invite link','The existing two-admin limit and server permission checks stay in place'] },
+    { version:'UPDATE 31', badge:'UPDATE 31', title:'Account Management', summary:'Remove unwanted local accounts with a player-name confirmation, while preserving your other saved profiles.', features:['Delete accounts from Switch Account after typing the exact player name','Clear explanation of which local saves are removed and which online worlds remain','Updated online room handling and offline app files'] },
     { version:'UPDATE 30', badge:'UPDATE 30', title:'Accounts & World Editing', summary:'Switch saved accounts from Home, Settings, or the welcome screen, and reopen any world you own to keep building.', features:['The account chooser opens even when browser storage is full, with clear messages if a switch cannot be saved','Edit World reopens Studio creations in Studio and older worlds in Build mode without losing machines or brainrots','Refreshed offline files so the latest account controls load together'] },
     { version:'UPDATE 29', badge:'UPDATE 29', title:'Build Together', summary:'Invite people to help build a shared Robox Studio world across devices, and add creator and contributor credits.', features:['Build together with one-use editor or viewer invitations and owner-managed permissions','Different-object edits merge; overlapping edits are preserved as local conflict copies','Created by and contributor credits travel with world files; Create World was removed from the main Robox screen'] },
     { version:'UPDATE 28', badge:'UPDATE 28', title:'Robox Studio', summary:'Build on the separate Robox Studio website with a real 3D editor and a library of food, animals, NPCs, scenery, and parts.', features:['Place, move, resize, recolor, duplicate, and delete objects; undo and redo edits','Make custom assets from selected parts; add wandering, following, collecting, and dialogue behaviors','Test with your avatar, save projects, export world files, and send Studio worlds back to Robox'] },
@@ -740,7 +741,7 @@
     window.addEventListener('load', () => {
       navigator.serviceWorker.register('./sw.js').then(() => navigator.serviceWorker.ready).then(() => {
         navigator.storage?.persist?.().catch(() => {});
-        const flag = 'robox-offline-ready-v31';
+        const flag = 'robox-offline-ready-v32';
         if (!localStorage.getItem(flag)) {
           localStorage.setItem(flag, 'yes');
           showToast('Offline ready', 'Robox can reopen after this first online visit');
@@ -809,7 +810,7 @@
   }
   function injectRobuxStoreUI() {
     const download = $('#downloadGameButton');
-    if (download) download.href = appConfig.downloadFile || 'robox-update-31-download.zip';
+    if (download) download.href = appConfig.downloadFile || 'robox-update-32-download.zip';
     const walletPill = $('#walletCoins')?.closest('.coin-pill');
     if (walletPill && !$('#topRobuxButton')) walletPill.insertAdjacentElement('afterend', makeRobuxButton('topRobuxButton', 'robux-store-button top-robux-button', 'BUY'));
     if ($('#downloadGameButton') && !$('#homeRobuxButton')) $('#downloadGameButton').insertAdjacentElement('beforebegin', makeRobuxButton('homeRobuxButton', 'home-robux-button', 'BUY ROBUX'));
@@ -827,6 +828,13 @@
       document.body.insertAdjacentHTML('beforeend', `<div class="modal robux-store-modal" id="robuxStoreModal" role="dialog" aria-modal="true" aria-labelledby="robuxStoreTitle"><div class="modal-card robux-store-card"><button class="modal-close" id="closeRobuxStore" aria-label="Close Robux store">×</button><div class="robux-store-hero"><div><p class="eyebrow">KIDTOPIA EXCHANGE</p><h2 id="robuxStoreTitle">Buy Robux</h2><p>Use Kidtopia Money to buy pretend Robux for this Robox profile.</p></div><div class="robux-wallet-stack"><div class="robux-balance-card"><span>YOUR ROBUX</span><strong><i class="coin">R</i> <b id="storeCoins">100</b></strong></div><div class="kidtopia-balance-card"><span>KIDTOPIA MONEY</span><strong>K <b id="storeKidtopiaMoney">5,000</b></strong></div></div></div><div class="robux-bundle-grid" id="robuxBundleGrid"></div><form class="custom-robux-form" id="customRobuxForm"><label for="customRobuxAmount"><span>CUSTOM ROBUX AMOUNT</span><input id="customRobuxAmount" type="number" inputmode="numeric" min="1" step="1" value="100" placeholder="Infinite custom amount"></label><button type="submit">BUY CUSTOM</button><small id="customRobuxCost">No max — costs K 10 Kidtopia Money</small></form><form class="promo-code-form" id="robuxPromoForm"><label for="robuxPromoCode"><span>PROMO CODE</span><input id="robuxPromoCode" autocomplete="off" inputmode="text" maxlength="20" placeholder="Try 2017"></label><button type="submit">APPLY</button><small id="robuxPromoStatus">Enter code 2017 for 100% off.</small></form><p class="robux-safe-note"><b>Robox-only store:</b> these are pretend in-game purchases. No real money, payment cards, or Roblox account is used. Kidtopia Money is pretend game money too.</p><p class="robux-store-message" id="robuxStoreMessage" aria-live="polite"></p></div></div>`);
     }
     const storeCard = $('#robuxStoreModal .robux-store-card');
+    if (storeCard && !$('#shopAdminAccess')) {
+      const section = document.createElement('section');
+      section.id = 'shopAdminAccess';
+      section.className = 'shop-admin-access';
+      section.innerHTML = `<div class="shop-admin-heading"><div><strong>Admin Panel</strong><p>For the two approved admins.</p></div><button type="button" id="openShopAdmin">OPEN ADMIN PANEL</button></div><details><summary>Activate this browser</summary><form id="shopAdminActivation"><label for="shopAdminCode">One-time activation code</label><div class="shop-admin-code-row"><input id="shopAdminCode" type="password" autocomplete="off" spellcheck="false" autocapitalize="none" maxlength="160" required placeholder="Enter your activation code"><button type="submit">CONTINUE</button></div><p>Only an unused activation code can approve this browser. A player name or promo code does not grant admin access.</p><p id="shopAdminMessage" role="alert"></p></form></details>`;
+      storeCard.querySelector('.robux-store-hero').before(section);
+    }
     if (storeCard && !$('#proOneBankingCard')) {
       storeCard.insertAdjacentHTML('beforeend', `<div class="pro-one-banking-card" id="proOneBankingCard"><div><p class="eyebrow">PRO ONE BANKING WEBSITE</p><h3>Connect Kidtopia Money</h3><p>Your Kidtopia Money can sync with the Pro One Banking website on this public site.</p><small id="proOneBankingStatus">Not connected yet</small></div><div class="pro-one-bank-balance"><span>BANK BALANCE</span><strong>K <b id="proOneBankingBalance">5,000</b></strong></div><div class="pro-one-bank-actions"><button type="button" id="connectProOneBanking">CONNECT BANK</button><button type="button" id="openProOneBanking">OPEN WEBSITE</button><a id="proOneBankingLink" href="https://mrawesomepro1.github.io/AWESOMECRAFT/pro-one-banking/" target="_blank" rel="noopener">PUBLIC BANK LINK</a></div></div>`);
     }
@@ -910,12 +918,30 @@
     renderRobuxStore();
     $('#robuxStoreMessage').textContent = '';
     $('#robuxStoreModal').classList.add('show');
+    $('#robuxStoreModal .robux-store-card').scrollTop = 0;
     beep(720, .08);
   }
   function closeRobuxStore() {
     $('#robuxStoreModal').classList.remove('show');
   }
   injectRobuxStoreUI();
+  function openAdminPanel(activation = '') {
+    if (!realtimeApi) { $('#shopAdminMessage').textContent = 'Admin tools need the online server.'; return; }
+    const target = new URL('/admin', realtimeApi);
+    if (activation) target.hash = `activate=${encodeURIComponent(activation)}`;
+    location.href = target.href;
+  }
+  $('#openShopAdmin').addEventListener('click', () => openAdminPanel());
+  $('#shopAdminActivation').addEventListener('submit', event => {
+    event.preventDefault();
+    const activation = $('#shopAdminCode').value.trim();
+    if (!/^[A-Za-z0-9_-]{60,160}$/.test(activation)) {
+      $('#shopAdminMessage').textContent = 'Enter the full one-time activation code supplied by the game owner.';
+      return;
+    }
+    $('#shopAdminCode').value = '';
+    openAdminPanel(activation);
+  });
   document.addEventListener('click', event => {
     if (event.target.closest('[data-open-robux-store]')) openRobuxStore();
   });
