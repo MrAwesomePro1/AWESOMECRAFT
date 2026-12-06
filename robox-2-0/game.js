@@ -615,7 +615,7 @@
   $$('[data-view]').forEach(button => button.addEventListener('click', () => switchView(button.dataset.view)));
 
   const updateNotes = [
-    { version:'UPDATE 32 • LATEST', badge:'UPDATE 32', title:'Shop Admin Access', summary:'Find the Admin Panel at the top of the Robux shop.', features:['Open the admin panel directly from the top of the shop','Type a one-time activation code instead of using an invite link','The existing two-admin limit and server permission checks stay in place'] },
+    { version:'UPDATE 32 • LATEST', badge:'UPDATE 32', title:'Shop Admin Access', summary:'Find the Admin Panel at the top of the Robux shop.', features:['Open the admin panel directly from the top of the shop','Type a one-time activation code instead of using an invite link','Three approved admin places, each protected by a private one-time code'] },
     { version:'UPDATE 31', badge:'UPDATE 31', title:'Account Management', summary:'Remove unwanted local accounts with a player-name confirmation, while preserving your other saved profiles.', features:['Delete accounts from Switch Account after typing the exact player name','Clear explanation of which local saves are removed and which online worlds remain','Updated online room handling and offline app files'] },
     { version:'UPDATE 30', badge:'UPDATE 30', title:'Accounts & World Editing', summary:'Switch saved accounts from Home, Settings, or the welcome screen, and reopen any world you own to keep building.', features:['The account chooser opens even when browser storage is full, with clear messages if a switch cannot be saved','Edit World reopens Studio creations in Studio and older worlds in Build mode without losing machines or brainrots','Refreshed offline files so the latest account controls load together'] },
     { version:'UPDATE 29', badge:'UPDATE 29', title:'Build Together', summary:'Invite people to help build a shared Robox Studio world across devices, and add creator and contributor credits.', features:['Build together with one-use editor or viewer invitations and owner-managed permissions','Different-object edits merge; overlapping edits are preserved as local conflict copies','Created by and contributor credits travel with world files; Create World was removed from the main Robox screen'] },
@@ -741,7 +741,7 @@
     window.addEventListener('load', () => {
       navigator.serviceWorker.register('./sw.js').then(() => navigator.serviceWorker.ready).then(() => {
         navigator.storage?.persist?.().catch(() => {});
-        const flag = 'robox-offline-ready-v32';
+        const flag = 'robox-offline-ready-v32-admin3';
         if (!localStorage.getItem(flag)) {
           localStorage.setItem(flag, 'yes');
           showToast('Offline ready', 'Robox can reopen after this first online visit');
@@ -832,7 +832,7 @@
       const section = document.createElement('section');
       section.id = 'shopAdminAccess';
       section.className = 'shop-admin-access';
-      section.innerHTML = `<div class="shop-admin-heading"><div><strong>Admin Panel</strong><p>For the two approved admins.</p></div><button type="button" id="openShopAdmin">OPEN ADMIN PANEL</button></div><details><summary>Activate this browser</summary><form id="shopAdminActivation"><label for="shopAdminCode">One-time activation code</label><div class="shop-admin-code-row"><input id="shopAdminCode" type="password" autocomplete="off" spellcheck="false" autocapitalize="none" maxlength="160" required placeholder="Enter your activation code"><button type="submit">CONTINUE</button></div><p>Only an unused activation code can approve this browser. A player name or promo code does not grant admin access.</p><p id="shopAdminMessage" role="alert"></p></form></details>`;
+      section.innerHTML = `<div class="shop-admin-heading"><div><strong>Admin Panel</strong><p>For the three approved admins.</p></div><button type="button" id="openShopAdmin">OPEN ADMIN PANEL</button></div><details><summary>Activate this browser</summary><form id="shopAdminActivation"><label for="shopAdminCode">One-time activation code</label><div class="shop-admin-code-row"><input id="shopAdminCode" type="password" autocomplete="off" spellcheck="false" autocapitalize="none" maxlength="160" required placeholder="Enter your activation code"><button type="submit">CONTINUE</button></div><p>Only an unused activation code can approve this browser. A player name or promo code does not grant admin access.</p><p id="shopAdminMessage" role="alert"></p></form></details>`;
       storeCard.querySelector('.robux-store-hero').before(section);
     }
     if (storeCard && !$('#proOneBankingCard')) {
