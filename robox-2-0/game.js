@@ -51,7 +51,7 @@
       action,
       roomId:multiplayer.roomId,
       worldId:multiplayer.worldId,
-      playerId:multiplayerPlayerId,
+      playerId:multiplayerPlayerId,session:community.session(),
       username:profile?.name || 'Player',
       x:game?.player?.x ?? 5,
       y:game?.player?.y ?? 5,
@@ -81,7 +81,7 @@
       }));
       multiplayer.roomId = result.roomId;
       multiplayer.worldId = world.id;
-      multiplayer.players = (result.players || []).filter(player => player.playerId !== multiplayerPlayerId);
+      multiplayer.players = (result.players || []).filter(player => player.playerId !== (community.session()?'bv-'+community.id():'guest-'+multiplayerPlayerId.slice(-48)));
       launchGame(world.id, true);
       $('#serverName').textContent = `Public room ${multiplayer.roomId} · ${(result.players || []).length}/12 players`;
       showToast(`Room ${multiplayer.roomId}`, action === 'create' ? 'Public room created' : 'Joined with live players');
@@ -104,7 +104,7 @@
         game.canBuild = false; if (game.buildMode) setBuildMode(false);
         $('#mobileBuild').classList.add('locked'); $('#mobileBuild').textContent = 'VIEW';
       }
-      multiplayer.players = (result.players || []).filter(player => player.playerId !== multiplayerPlayerId);
+      multiplayer.players = (result.players || []).filter(player => player.playerId !== (community.session()?'bv-'+community.id():'guest-'+multiplayerPlayerId.slice(-48)));
       $('#serverName').textContent = `Public room ${multiplayer.roomId} · ${(result.players || []).length}/12 players`;
     } catch (error) {
       if (error.status === 403 || error.status === 404) { leaveGame(); showToast('Online room closed', error.message); return; }
@@ -171,7 +171,7 @@
     if (world.studioMode) throw new Error('Studio worlds use world-file sharing for now. Export the file to share all its models.');
     const response = await fetch(publicWorldApi, {
       method:'POST', headers:{ 'Content-Type':'application/json' },
-      body:JSON.stringify({ action:'publish', ownerToken:publicWorldOwnerToken, worldId:world.id, world })
+      body:JSON.stringify({ action:'publish', session:community.session(), ownerToken:publicWorldOwnerToken, worldId:world.id, world })
     });
     const result = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error(result.error || 'Published world could not be shared.');
@@ -182,7 +182,7 @@
     if (!publicWorldApi) return;
     await fetch(publicWorldApi, {
       method:'POST', headers:{ 'Content-Type':'application/json' },
-      body:JSON.stringify({ action:'delete', ownerToken:publicWorldOwnerToken, worldId })
+      body:JSON.stringify({ action:'delete', session:community.session(), ownerToken:publicWorldOwnerToken, worldId })
     });
   }
 
@@ -262,7 +262,7 @@
   const shopItemTypeIcons = { sword:'⚔️', hat:'🎩', trail:'✨', trophy:'🏆' };
   const kidtopiaRobuxRate = 10;
   const robuxPromoCodes = {
-    '2017': { code:'2017', name:'2017 Throwback', discount:1, description:'100% off Robux Store purchases' }
+    '2017': { code:'2017', name:'2017 Throwback', discount:1, description:'100% off Box Money Store purchases' }
   };
   const defaultKidtopiaMoney = 5000;
   const proOneBankingStorageKey = 'pro-one-banking-wallets-v1';
@@ -270,7 +270,7 @@
   const machineShopCatalog = [
     { id:'speed-burst', name:'Speed Burst', price:75, kind:'boost', effect:'speed', duration:90, description:'Move faster in this world for 90 seconds.' },
     { id:'jump-boots', name:'Jump Boots', price:120, kind:'boost', effect:'jump', duration:90, description:'Jump higher in this world for 90 seconds.' },
-    { id:'coin-magnet', name:'Coin Magnet', price:150, kind:'boost', effect:'magnet', duration:90, description:'Pull nearby Robux coins to you for 90 seconds.' },
+    { id:'coin-magnet', name:'Coin Magnet', price:150, kind:'boost', effect:'magnet', duration:90, description:'Pull nearby Box Money coins to you for 90 seconds.' },
     { id:'builder-spark', name:'Builder Spark', price:200, kind:'item', description:'A saved machine item for your BlockVerse profile.' }
   ];
 
@@ -329,7 +329,18 @@
   let profile = defaultProfile();
   let sessionMode = 'signed-out';
   let skinDraft = null;
-  const adminAccounts=window.createRoboxAdminAccounts({api:realtimeApi,getSession:()=>({profile,mode:sessionMode}),readAccounts,readSavedAccount,saveProfile:()=>saveProfile(),onMessage:message=>{const el=$('#shopAdminMessage');if(el)el.textContent=message;}});
+  const community=window.blockverseCommunity(realtimeApi,{
+    onState(friends,verified,balance,k,claimed){profile.verified=verified;profile.coins=balance;profile.onlineKidtopia=k;profile.dailyClaimed=claimed;if(sessionMode!=='account')return;profile.friends=friends;updateProfileUI()},
+    onWear(i){if(i.kind==='hat'){profile.hair=i.style;profile.hairColor=i.color;profile.hatAccent=i.accent}else{profile.shirt=i.color;profile.pants=i.accent;profile.accent=i.accent;profile.outfit=i.style}saveProfile();syncCustomizer()}
+  });
+  let moneyBusy=false;
+  async function walletChange(action,amount,extra={}){if(!community.session()){profile.coins+=(action==='gameSpend'?-amount:amount);return true}
+    if(moneyBusy&&action!=='gameReward')return false;
+    const p=profile;if(action!=='gameReward')moneyBusy=true;
+    try{await community.act(action,{amount,requestId:crypto.randomUUID(),...extra});return p===profile}
+    catch(e){showToast('Wallet not updated',e.message);return false}finally{if(action!=='gameReward')moneyBusy=false}
+  }
+  const adminAccounts=window.createRoboxAdminAccounts({api:realtimeApi,getSession:()=>({profile,mode:sessionMode,session:community.session()}),readAccounts,readSavedAccount,saveProfile:()=>saveProfile(),onMessage:message=>{const el=$('#shopAdminMessage');if(el)el.textContent=message;}});
 
   function readProOneBanking() {
     try {
@@ -410,6 +421,7 @@
   const saveProfile = (bankNote = 'BlockVerse balance synced') => {
     if (profile.proOneBankingConnected) syncProfileToProOneBanking(bankNote);
     if (sessionMode === 'account') {
+      if(!community.session()&&!community.id())profile.deviceCoins=profile.coins;
       rememberAccount({ username: profile.name, profile });
       const library = readWorldLibrary();
       library[profile.name.toLowerCase()] = {
@@ -424,10 +436,10 @@
 
   function updateProfileUI() {
     ['walletCoins', 'avatarCoins', 'petCoins', 'designerCoins', 'gameCoins', 'storeCoins'].forEach(id => { const el = document.getElementById(id); if (el) el.textContent = profile.coins; });
-    ['kidtopiaMoney', 'storeKidtopiaMoney'].forEach(id => { const el = document.getElementById(id); if (el) el.textContent = Number(profile.kidtopiaMoney || 0).toLocaleString(); });
+    ['kidtopiaMoney', 'storeKidtopiaMoney'].forEach(id => { const el = document.getElementById(id); if (el) el.textContent = Number((community.session()?profile.onlineKidtopia:profile.kidtopiaMoney) || 0).toLocaleString(); });
     $('#profileLevel').textContent = profile.level;
-    $('#profileName').textContent = profile.name;
-    $('#welcomeName').textContent = profile.name;
+    $('#profileName').textContent = profile.name+(profile.verified?' ✓':'');
+    $('#welcomeName').textContent = profile.name+(profile.verified?' ✓':'');
     document.documentElement.style.setProperty('--skin', profile.skin);
     document.documentElement.style.setProperty('--shirt', profile.shirt);
     document.documentElement.style.setProperty('--accent', profile.accent || '#55e6ff');
@@ -435,7 +447,7 @@
     document.documentElement.style.setProperty('--hair', profile.hairColor || '#2b1b18');
     $('#xpText').textContent = `${profile.xp} / 500`;
     const dailyButton = $('#claimDaily');
-    dailyButton.textContent = profile.dailyClaimed ? '✓ Claimed today' : 'Claim +25 R';
+    dailyButton.textContent = profile.dailyClaimed ? '✓ Claimed today' : 'Claim +25 B';
     dailyButton.disabled = profile.dailyClaimed;
     const streak = Math.max(1, Math.min(7, profile.streak || 1));
     $('#streakText').textContent = `Day ${streak} of 7 — ${streak === 1 ? 'welcome!' : 'keep it going!'}`;
@@ -484,14 +496,16 @@
   }
   function updateSavedAccountHint() {
     const accounts = savedAccountList();
+    const legacy=$('#bvLegacy'), old=legacy.value;legacy.replaceChildren(new Option('Start fresh',''),...accounts.filter(a=>!a.profile.memberId).map(a=>new Option(a.username,a.username.toLowerCase())));legacy.value=old;$('#bvLegacyWrap').hidden=legacy.options.length<2;
     const hint = $('#savedAccountHint');
-    if (!accounts.length) { hint.textContent = 'No saved accounts on this device yet.'; return; }
+    if (!accounts.length) { hint.textContent = 'Sign in here on any device with your registered name and password.'; return; }
     hint.textContent = accounts.length === 1 ? `Saved player found: ${accounts[0].username}` : `${accounts.length} saved accounts available. Enter a player name or use Switch Account.`;
   }
   function syncCustomizer() {
     $$('#skinSwatches button').forEach(button => button.classList.toggle('active', button.dataset.color === profile.skin));
     $$('#shirtSwatches button').forEach(button => button.classList.toggle('active', button.dataset.color === profile.shirt));
     $$('#hairStyles button').forEach(button => button.classList.toggle('active', button.dataset.hair === profile.hair));
+    $('#studioAvatar').dataset.outfit=profile.outfit;$('#studioAvatar').style.setProperty('--hair-color',profile.hairColor||'#2b1b18');$('#studioAvatar').style.setProperty('--hat-trim',profile.hatAccent||profile.hairColor||'#2b1b18');
     $('#studioAvatar .a-hair').className = `a-hair ${profile.hair}`;
     skinDraft = skinFromProfile();
     syncSkinLab();
@@ -500,7 +514,7 @@
     adminAccounts.sessionChanged();
     profile = Object.assign(defaultProfile(nextProfile.name), nextProfile);
     let receivedSkin = null;
-    if (!Array.isArray(profile.friends)) profile.friends = [];
+    profile.friends = [];profile.verified=false;
     if (!Array.isArray(profile.worlds)) profile.worlds = [];
     if (!Array.isArray(profile.deletedWorldIds)) profile.deletedWorldIds = [];
     if (!Array.isArray(profile.pets)) profile.pets = [];
@@ -547,6 +561,7 @@
     $('#appShell').removeAttribute('inert');
     showAuthMessage('');
     updateProfileUI(); syncCustomizer();
+    if(mode==='account')community.start();
     if (receivedSkin) showToast('Skin uploaded!', `${receivedSkin.name} is now equipped`);
     beep(760, .12);
   }
@@ -559,34 +574,38 @@
   }
   $$('[data-auth-tab]').forEach(button => button.addEventListener('click', () => selectAuthTab(button.dataset.authTab)));
   $('#signInUsername').addEventListener('input', updateSignInAgeGate);
-  $('#createAccountForm').addEventListener('submit', event => {
-    event.preventDefault();
-    const username = $('#createUsername').value.trim();
-    if (readAccounts()[username.toLowerCase()]) { showAuthMessage('That account already exists on this device. Choose Sign in instead.'); return; }
-    if (!/^[A-Za-z0-9_]{3,16}$/.test(username)) { showAuthMessage('Use 3–16 letters, numbers, or underscores.'); return; }
-    const ageCheck = verifyAge($('#createBirthdate').value, $('#confirmAge').checked);
-    if (ageCheck.error) { showAuthMessage(ageCheck.error); return; }
-    const next = defaultProfile(username);
-    next.ageVerified = true;
-    next.ageGroup = ageCheck.ageGroup;
-    rememberAccount({ username, profile: next });
-    enterSession(next, 'account');
-  });
-  $('#signInForm').addEventListener('submit', event => {
-    event.preventDefault();
-    const username = $('#signInUsername').value.trim();
-    const saved = readAccounts()[username.toLowerCase()];
-    if (!saved) { showAuthMessage('No saved account matches that player name.'); return; }
-    if (!saved.profile?.ageVerified) {
-      const ageCheck = verifyAge($('#signInBirthdate').value, $('#signInConfirmAge').checked);
-      if (ageCheck.error) { showAuthMessage(ageCheck.error); return; }
-      saved.profile.ageVerified = true;
-      saved.profile.ageGroup = ageCheck.ageGroup;
-    }
-    rememberAccount(saved);
-    enterSession(saved.profile, 'account');
-  });
-  $('#continueGuest').addEventListener('click', () => enterSession(defaultProfile(), 'guest'));
+  async function offlineProof(password,salt){
+    const utf=new TextEncoder(),key=await crypto.subtle.importKey('raw',utf.encode(password),'PBKDF2',false,['deriveBits']);
+    const bits=await crypto.subtle.deriveBits({name:'PBKDF2',salt:utf.encode(salt),hash:'SHA-512',iterations:100000},key,256);
+    return [...new Uint8Array(bits)].map(n=>n.toString(16).padStart(2,'0')).join('');
+  }
+  let authenticating=false;
+  async function passwordEntry(event,create){
+    event.preventDefault();if(authenticating)return;
+    const username=$(create?'#createUsername':'#signInUsername').value.trim(),pw=$(create?'#createPassword':'#signInPassword'),key=username.toLowerCase(),accounts=readAccounts(),saved=Object.hasOwn(accounts,key)?accounts[key]:null;
+    const source=create&&$('#bvLegacy').value?accounts[$('#bvLegacy').value]:null;
+    if(create&&saved&&saved!==source){showAuthMessage(saved.profile.memberId?'Sign in to your existing account.':'Select this local profile under “Bring a saved profile” first.');return}
+    if(!create&&saved&&!saved.profile.memberId){showAuthMessage('This is an old device-only profile. Choose Create account, select your saved profile and set a password first. If the name is taken, choose a different one.');return}
+    let age=null;if(create){age=verifyAge($('#createBirthdate').value,$('#confirmAge').checked);if(age.error){showAuthMessage(age.error);return}}
+    authenticating=true;const button=event.currentTarget.querySelector('button[type=submit]');button.disabled=true;showAuthMessage(create?'Creating account…':'Signing in…');
+    try{
+      let a;try{a=await community.authenticate(create?'register':'login',username,pw.value)}catch(e){
+        if(!create&&e.offline&&saved?.profile?.offlineAuth){const proof=saved.profile.offlineAuth;if(await offlineProof(pw.value,proof.salt)!==proof.check)throw Error('Incorrect username or password.');
+          community.clear();const local=structuredClone(saved.profile);local.coins=local.deviceCoins??100;enterSession(local,'account');pw.value='';showToast('Playing offline','Friends, creator purchases and admin need an online sign-in.');return}
+        throw e;
+      }
+      if(!create&&saved&&saved.profile.memberId!==a.id){community.clear();throw Error('This saved profile belongs to a different account.')}
+      let next=create&&source?structuredClone(source.profile):(!create&&saved?saved.profile:defaultProfile(a.name));
+      delete next.adminAccess;next.name=a.name;next.memberId=a.id;next.friends=[];next.ageVerified=true;if(age)next.ageGroup=age.ageGroup;
+      if(source&&source.username.toLowerCase()!==key){for(const w of next.worlds||[])if(w.owner===source.username)w.owner=a.name;}
+      const salt=crypto.randomUUID();next.offlineAuth={salt,check:await offlineProof(pw.value,salt)};next.deviceCoins??=next.coins;
+      enterSession(next,'account');pw.value='';$('#createPassword').value='';$('#signInPassword').value='';
+      if(source&&source.username.toLowerCase()!==key){const updated=readAccounts();delete updated[source.username.toLowerCase()];writeAccounts(updated);}
+    }catch(e){showAuthMessage(e.message)}finally{authenticating=false;button.disabled=false}
+  }
+  $('#createAccountForm').addEventListener('submit',e=>passwordEntry(e,true));
+  $('#signInForm').addEventListener('submit',e=>passwordEntry(e,false));
+  $('#continueGuest').addEventListener('click', () => {community.clear();enterSession(defaultProfile(), 'guest')});
   const savedOnLoad = readSavedAccount();
   updateSavedAccountHint();
   if (savedOnLoad) { $('#signInUsername').value = savedOnLoad.username; selectAuthTab('signin'); }
@@ -609,6 +628,7 @@
   }
 
   function switchView(name) {
+    if(name==='friends'&&community.session())community.refresh().catch(e=>$('#bvFriendMessage').textContent=e.message);
     $$('.view').forEach(view => view.classList.toggle('active', view.id === `${name}View`));
     $$('.nav-item').forEach(button => button.classList.toggle('active', button.dataset.view === name));
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -617,31 +637,31 @@
   $$('[data-view]').forEach(button => button.addEventListener('click', () => switchView(button.dataset.view)));
 
   const updateNotes = [
-    { version:'UPDATE 32 • LATEST', badge:'UPDATE 32', title:'BlockVerse & Account Admins', summary:'Welcome to BlockVerse. Admin access stays with its approved account.', features:['Open the admin panel directly from the top of the shop','Type a one-time activation code instead of using an invite link','Admin access belongs to one account and is revoked when that account is deleted; unused codes never expire'] },
+    { version:'UPDATE 32 • LATEST', badge:'UPDATE 32', title:'BlockVerse Creator Market', summary:'Password accounts, real friend requests and the player-made hat and outfit market are here.', features:['Open the admin panel directly from the top of the shop','Type a one-time activation code instead of using an invite link','Admin access belongs to one account and is revoked when that account is deleted; unused codes never expire'] },
     { version:'UPDATE 31', badge:'UPDATE 31', title:'Account Management', summary:'Remove unwanted local accounts with a player-name confirmation, while preserving your other saved profiles.', features:['Delete accounts from Switch Account after typing the exact player name','Clear explanation of which local saves are removed and which online worlds remain','Updated online room handling and offline app files'] },
     { version:'UPDATE 30', badge:'UPDATE 30', title:'Accounts & World Editing', summary:'Switch saved accounts from Home, Settings, or the welcome screen, and reopen any world you own to keep building.', features:['The account chooser opens even when browser storage is full, with clear messages if a switch cannot be saved','Edit World reopens Studio creations in Studio and older worlds in Build mode without losing machines or brainrots','Refreshed offline files so the latest account controls load together'] },
     { version:'UPDATE 29', badge:'UPDATE 29', title:'Build Together', summary:'Invite people to help build a shared BlockVerse Studio world across devices, and add creator and contributor credits.', features:['Build together with one-use editor or viewer invitations and owner-managed permissions','Different-object edits merge; overlapping edits are preserved as local conflict copies','Created by and contributor credits travel with world files; Create World was removed from the main BlockVerse screen'] },
     { version:'UPDATE 28', badge:'UPDATE 28', title:'BlockVerse Studio', summary:'Build on the separate BlockVerse Studio website with a real 3D editor and a library of food, animals, NPCs, scenery, and parts.', features:['Place, move, resize, recolor, duplicate, and delete objects; undo and redo edits','Make custom assets from selected parts; add wandering, following, collecting, and dialogue behaviors','Test with your avatar, save projects, export world files, and send Studio worlds back to BlockVerse'] },
-    { version:'UPDATE 27', badge:'UPDATE 27', title:'All Systems Lab', summary:'The Platform page now includes an interactive lab for every system you asked for, from game creation and Robux economy to safety, discovery, engine upgrades, social audio, commerce, and data tools.', features:['Filter every requested feature by Core, Creator, Economy, Safety, Engine, Discovery, Social, Commerce, Data, and History','Click any system to boot its simulator and see whether it is ready, simulated, or roadmap','Includes the full pasted list without pretending external real-money or biometric systems are already connected'] },
+    { version:'UPDATE 27', badge:'UPDATE 27', title:'All Systems Lab', summary:'The Platform page now includes an interactive lab for every system you asked for, from game creation and Box Money economy to safety, discovery, engine upgrades, social audio, commerce, and data tools.', features:['Filter every requested feature by Core, Creator, Economy, Safety, Engine, Discovery, Social, Commerce, Data, and History','Click any system to boot its simulator and see whether it is ready, simulated, or roadmap','Includes the full pasted list without pretending external real-money or biometric systems are already connected'] },
     { version:'UPDATE 26', badge:'UPDATE 26', title:'Offline App', summary:'BlockVerse now caches the app shell, core files, main image, world templates, and download package so it can reopen after the first online visit.', features:['New web app manifest for installing or saving BlockVerse','Service worker caches the main game, styles, scripts, image, templates, and ZIP','Offline reload support after opening the public link once while online'] },
-    { version:'UPDATE 25', badge:'UPDATE 25', title:'Platform Guide', summary:'BlockVerse now has a Platform page for the game hub, creator tools, Robux economy, safety, genres, history notes, and future roadmap ideas.', features:['New Platform button on the sidebar and home screen','Core features, creator tools, popular genres, safety, and economy sections','Roadmap cards for engine, discovery, marketplace, audio, identity, and trust upgrades'] },
+    { version:'UPDATE 25', badge:'UPDATE 25', title:'Platform Guide', summary:'BlockVerse now has a Platform page for the game hub, creator tools, Box Money economy, safety, genres, history notes, and future roadmap ideas.', features:['New Platform button on the sidebar and home screen','Core features, creator tools, popular genres, safety, and economy sections','Roadmap cards for engine, discovery, marketplace, audio, identity, and trust upgrades'] },
     { version:'UPDATE 24', badge:'UPDATE 24', title:'Mouse Look', summary:'3D Brainrot worlds now let you move the mouse to look around while you play.', features:['Click the 3D game to lock mouse look','Move the mouse to look left, right, up, and down','WASD movement follows the camera direction in 3D Brainrot worlds'] },
     { version:'UPDATE 23', badge:'UPDATE 23', title:'3D Brainrot Obby', summary:'Brainrot worlds now use a behind-the-player 3D obby camera, and platforms can grow without the old 32 × 32 stop.', features:['Brainrot base games look like forward-running 3D platform worlds','WASD moves like an obby: forward, back, left, and right','Expand keeps growing your creator platform with no fixed max size'] },
-    { version:'UPDATE 22', badge:'UPDATE 22', title:'Brainrot Bases', summary:'Brainrot worlds now have a real base game: grab brainrots, carry them home, and score rewards.', features:['Brainrot worlds automatically turn on base-game mode','Glowing brainrots spawn in the world for players to collect','Bring a brainrot to YOUR BASE to store it and earn Robux'] },
+    { version:'UPDATE 22', badge:'UPDATE 22', title:'Brainrot Bases', summary:'Brainrot worlds now have a real base game: grab brainrots, carry them home, and score rewards.', features:['Brainrot worlds automatically turn on base-game mode','Glowing brainrots spawn in the world for players to collect','Bring a brainrot to YOUR BASE to store it and earn Box Money'] },
     { version:'UPDATE 21', badge:'UPDATE 21', title:'World Files', summary:'You can now make a .roboxworld file and import it to create a draft world.', features:['Download a starter world-file template','Import .roboxworld or JSON files as saved draft worlds','Export any world you made as a reusable file'] },
     { version:'UPDATE 20', badge:'UPDATE 20', title:'Public World Rooms', summary:'Published worlds now have real shared rooms for players on different devices.', features:['Create a public room from a published world','Join the first open room or choose a visible room code','See up to 12 live players moving inside the same world'] },
-    { version:'UPDATE 19', badge:'UPDATE 19', title:'Shop Item Maker', summary:'Players can now make custom things and put them inside the in-game shop.', features:['Create custom shop items from the Pets page','Choose item type, color, description, and Robux price','Created items appear in the in-game shop for players to buy'] },
+    { version:'UPDATE 19', badge:'UPDATE 19', title:'Shop Item Maker', summary:'Players can now make custom things and put them inside the in-game shop.', features:['Create custom shop items from the Pets page','Choose item type, color, description, and Box Money price','Created items appear in the in-game shop for players to buy'] },
     { version:'UPDATE 18', badge:'UPDATE 18', title:'iPad Shop Button', summary:'iPad and iPhone players now have a big touch button to open the in-game shop.', features:['New SHOP button beside BUILD and TALK on touch controls','The button opens the pet shop without needing a keyboard','Works when iPad/iPhone controls are selected'] },
-    { version:'UPDATE 17', badge:'UPDATE 17', title:'Promo Codes', summary:'Robux Store now has promo codes, and code 2017 gives 100% off.', features:['New promo-code box inside the Robux Store','Code 2017 makes Robux purchases cost K 0','Bundle and custom prices update when the code is active'] },
-    { version:'UPDATE 16', badge:'UPDATE 16', title:'Infinite Custom Amounts', summary:'Bank deposits now add the exact amount, and custom Robux has no cap.', features:['Pro One Banking deposits use the exact typed amount','Custom Robux amount no longer stops at 100,000','Pro One Banking opens BlockVerse Update 16'] },
-    { version:'UPDATE 15', badge:'UPDATE 15', title:'Pro One Banking', summary:'Connect Kidtopia Money to the Pro One Banking website.', features:['Robux Store has Connect Bank and Open Website buttons','Kidtopia Money syncs with the Pro One Banking website wallet','Robux purchases create banking transactions'] },
-    { version:'UPDATE 14', badge:'UPDATE 14', title:'Robux Machines', summary:'Place Robux Machines in worlds and buy Robux with Kidtopia Money.', features:['Build mode has a Robux Machine tool','Machines open a shop for boosts and items','Type any Robux amount and pay with Kidtopia Money'] },
+    { version:'UPDATE 17', badge:'UPDATE 17', title:'Promo Codes', summary:'Box Money Store now has promo codes, and code 2017 gives 100% off.', features:['New promo-code box inside the Box Money Store','Code 2017 makes Box Money purchases cost K 0','Bundle and custom prices update when the code is active'] },
+    { version:'UPDATE 16', badge:'UPDATE 16', title:'Infinite Custom Amounts', summary:'Bank deposits now add the exact amount, and custom Box Money has no cap.', features:['Pro One Banking deposits use the exact typed amount','Custom Box Money amount no longer stops at 100,000','Pro One Banking opens BlockVerse Update 16'] },
+    { version:'UPDATE 15', badge:'UPDATE 15', title:'Pro One Banking', summary:'Connect Kidtopia Money to the Pro One Banking website.', features:['Box Money Store has Connect Bank and Open Website buttons','Kidtopia Money syncs with the Pro One Banking website wallet','Box Money purchases create banking transactions'] },
+    { version:'UPDATE 14', badge:'UPDATE 14', title:'Box Money Machines', summary:'Place Box Money Machines in worlds and buy Box Money with Kidtopia Money.', features:['Build mode has a Box Money Machine tool','Machines open a shop for boosts and items','Type any Box Money amount and pay with Kidtopia Money'] },
     { version:'UPDATE 13', badge:'UPDATE 13', title:'Renamed to BlockVerse', summary:'The visible app name is now BlockVerse everywhere.', features:['Boot screen and top bar now say BlockVerse','Shared links use the latest version','Awesome Development listing now says BlockVerse'] },
     { version:'UPDATE 12', badge:'UPDATE 12', title:'Multiplayer Setup Needed', summary:'BlockVerse now shows the truth when real-player multiplayer is not connected yet.', features:['Sad-face multiplayer setup screen','Play Together buttons do not fake real players','Friends can still be saved, managed, and unfriended'] },
-    { version:'UPDATE 11', badge:'UPDATE 11', title:'Robux Store', summary:'Buy in-game Robux bundles for your BlockVerse account without using real money.', features:['New Buy Robux buttons around the app','R 250, R 1,000, and R 5,000 demo bundles','Balances update instantly and save to signed-in accounts'] },
+    { version:'UPDATE 11', badge:'UPDATE 11', title:'Box Money Store', summary:'Buy in-game Box Money bundles for your BlockVerse account without using real money.', features:['New Buy Box Money buttons around the app','B 250, B 1,000, and B 5,000 demo bundles','Balances update instantly and save to signed-in accounts'] },
     { version:'UPDATE 10', badge:'UPDATE 10', title:'Standalone Skin Maker', summary:'Create custom player skins in a separate app, then hand a finished look into BlockVerse.', features:['Separate full-screen skin creator','Saved 12-skin library with one-click upload','Portable .roboxskin and PNG exports'] },
-    { version:'UPDATE 9', badge:'UPDATE 9', title:'Pet Designer', summary:'Design a one-of-a-kind pet with your own name, style, and colors for R 1,000 Robux.', features:['Live custom-pet preview','Choose four styles and two colors','Create and equip for R 1,000'] },
-    { version:'UPDATE 8', badge:'UPDATE 8', title:'Pets & Robux Shop', summary:'Unlock pets with in-game Robux and equip a companion that follows you into worlds.', features:['Four pets in the Pet Shop','Pay with saved in-game R currency','Press E in a world to open the shop'] },
+    { version:'UPDATE 9', badge:'UPDATE 9', title:'Pet Designer', summary:'Design a one-of-a-kind pet with your own name, style, and colors for B 1,000 Box Money.', features:['Live custom-pet preview','Choose four styles and two colors','Create and equip for B 1,000'] },
+    { version:'UPDATE 8', badge:'UPDATE 8', title:'Pets & Box Money Shop', summary:'Unlock pets with in-game Box Money and equip a companion that follows you into worlds.', features:['Four pets in the Pet Shop','Pay with saved in-game R currency','Press E in a world to open the shop'] },
     { version:'UPDATE 7', badge:'UPDATE 7', title:'Stay Current & Download', summary:'BlockVerse can detect an older copy, reload every missing feature, and download an offline package.', features:['Automatic latest-version checks','One-tap Reload Latest recovery','Downloadable offline ZIP package'] },
     { version:'UPDATE 6', badge:'UPDATE 6', title:'Control Switcher', summary:'Choose how you play before entering a world or switch controls during a game.', features:['Controls button on the home screen','Switch controls while a game is paused','Save Auto, Keyboard & Mouse, or Touch mode'] },
     { version:'UPDATE 5', badge:'UPDATE 5', title:'Multiple Accounts', summary:'Save several player accounts on one device and switch without losing progress.', features:['Switch accounts from Settings','Keep each profile\'s worlds and friends separate','Migrate existing accounts automatically'] },
@@ -688,14 +708,14 @@
   const platformSystems = [
     ...systems('core', 'READY', 'This is already part of BlockVerse on this site.', ['Online platform: a huge hub for games', 'Game creation tools', 'Virtual world hangouts', 'Cross-platform phone, iPad, and computer play', 'User-generated worlds and shop items', 'Social hub with friends and invites', 'Avatar shop and skin maker', 'Popular game genres: Tycoon, Simulator, Roleplay, Survival, and Obby']),
     ...systems('creator', 'SIM', 'This boots as a BlockVerse creator-system simulator inside the Platform lab.', ['BlockVerse Studio-style creator tools', 'Lua and Luau-style game logic', 'Free engine workspace', 'Asset Library for 3D models, audio tracks, and scripts', 'Team Create collaboration', 'Cloud Hosting plan', 'Rojo Syncing with code editors', 'Git Version Control', 'Wally Package Manager', 'Continuous Integration', 'Custom Engine Extensions', 'External Version Control', 'Centralized Patch Notes Feed']),
-    ...systems('economy', 'SIM', 'This is simulated with BlockVerse-only currency unless it says real service required.', ['Premium Currency: Robux', 'Kidtopia Money to buy pretend Robux', 'Real-Money Value plan', 'Developer Exchange (DevEx)', 'Avatar Marketplace', 'Game Passes', 'Paid Access', 'Developer Products', 'Premium Payouts', 'Ad Portal', 'Higher Developer Revenue Splits', 'Fairer UGC Commission Structures', 'Lower DevEx Exchange Thresholds', 'Dynamic Price Caps for Limiteds', 'Native Multi-Currency Regional Pricing', 'In-Experience Creator-to-Creator Gifting', 'Anti-Monopoly Ad Bidding Protection', 'Streamlined Subscription API', 'Transparent Item Trading Escrows', 'Unified Premium Payout Analytics']),
+    ...systems('economy', 'SIM', 'This is simulated with BlockVerse-only currency unless it says real service required.', ['Premium Currency: Box Money', 'Kidtopia Money to buy pretend Box Money', 'Real-Money Value plan', 'Developer Exchange (DevEx)', 'Avatar Marketplace', 'Game Passes', 'Paid Access', 'Developer Products', 'Premium Payouts', 'Ad Portal', 'Higher Developer Revenue Splits', 'Fairer UGC Commission Structures', 'Lower DevEx Exchange Thresholds', 'Dynamic Price Caps for Limiteds', 'Native Multi-Currency Regional Pricing', 'In-Experience Creator-to-Creator Gifting', 'Anti-Monopoly Ad Bidding Protection', 'Streamlined Subscription API', 'Transparent Item Trading Escrows', 'Unified Premium Payout Analytics']),
     ...systems('safety', 'SIM', 'These are safety simulator cards. Real enforcement would require a real moderation service.', ['Text Filters', 'Parental Controls', 'Experience Guidelines', 'Report System', 'Server-Side Asset Encryption', 'Biometric Age Verification', 'Context-Aware Text Filtering', 'Granular Privacy Controls for Teens', 'Exploit-Resistant Remote Events', 'Anti-Phishing Catalog Verification', 'Real-Time Voice Toxicity Alerts', 'Hardware-Level Account Bans', 'Secure Off-Platform Data Linking', 'Clear Asset Takedown Reports', 'Lua Sandboxing', 'Rate Limits']),
     ...systems('engine', 'ROADMAP', 'This needs engine/server work beyond a static browser game, so it is saved as a roadmap system.', ['True Physics Standardization and Determinism', 'Server-Authoritative Physics', 'Deterministic Physics Toggles', 'Native Vector Graphics (.svg) Support', 'Full Multi-Threaded Luau Execution', 'Hardware-Accelerated Ray Tracing', 'Decoupled Local Memory Storage', 'Advanced PBR Material Layers', 'Custom Shading Language Access', 'Built-In Volumetric Fog Physics', 'Global Mesh Decimation Tools', 'Polygonal Limits', 'Memory Management', 'Dynamic Client Graphics Scaling', 'Advanced Performance Diagnostic Overlays']),
     ...systems('discovery', 'SIM', 'This runs as a discovery and search roadmap simulator for BlockVerse.', ['AI-Generated Spam Filter', 'Algorithmic Engagement Transparency', 'A/B Testing Frameworks inside Studio', 'Niche Genre Sort Categorization', 'Localized Discovery Sorting', 'Anti-Bot Traffic Detection', 'Hidden Gem Promotional Grants', 'Dead-Game De-indexing Pipeline', 'Customizable Search Filters', 'Community Review Score Overhaul']),
     ...systems('social', 'SIM', 'This is represented as social, identity, audio, and VR simulator cards.', ['Roblox Connect-style avatar calls', 'Facial Animation', 'Spatial Audio', 'Platform Expansion to PlayStation and VR', 'Adaptive Voice Filters', 'Universal Avatar Identity', 'On-Device Face Capture', 'Procedural Sound Design', 'Native Master Audio Mixer', 'Universal Key-Binding Re-mapping', 'Standardized Interactive Tutorials', 'Platform-Wide Offline Sandbox Mode', 'Cross-Game Inventory Interoperability', 'Custom Avatar Outfit Presets Folder', 'Integrated LFG System']),
     ...systems('commerce', 'ROADMAP', 'This requires real payments, brands, shipping, ads, and legal review, so BlockVerse keeps it as a roadmap card.', ['Virtual Storefronts', 'Limited Edition Drops', 'Immersive Ads', 'Music Concerts', 'Immersive Shopping Hubs', 'Dynamic Brand Integrations', 'Dynamic Pricing Models', 'Retail physical merchandise shipping']),
     ...systems('data', 'SIM', 'This is a data-system simulator. Real cloud saves require connected backend infrastructure.', ['DataStore Backups', 'HttpService', 'MessagingService', 'Server hosting infrastructure', 'Multiplayer networking backend', 'Real-world data fetchers', 'Custom game analytics logging']),
-    ...systems('history', 'READY', 'These are reference notes shown inside the Platform guide.', ['2004 DynaBlocks history note', '2006 Roblox launch note', '2017 Robux trade growth note', '2021 public company note', '2023-present PlayStation and VR expansion note', 'Adopt Me!-style pet roleplay note', 'Blox Fruits-style combat adventure note', 'Brookhaven RP-style town roleplay note'])
+    ...systems('history', 'READY', 'These are reference notes shown inside the Platform guide.', ['2004 DynaBlocks history note', '2006 Roblox launch note', '2017 Box Money trade growth note', '2021 public company note', '2023-present PlayStation and VR expansion note', 'Adopt Me!-style pet roleplay note', 'Blox Fruits-style combat adventure note', 'Brookhaven RP-style town roleplay note'])
   ];
   let activePlatformFilter = 'all';
   function platformStateText(state) {
@@ -741,9 +761,9 @@
   function registerOfflineApp() {
     if (!('serviceWorker' in navigator) || location.protocol === 'file:') return;
     window.addEventListener('load', () => {
-      navigator.serviceWorker.register('./sw.js').then(() => navigator.serviceWorker.ready).then(() => {
+      navigator.serviceWorker.register(new URL('./sw.js',location.href)).then(() => navigator.serviceWorker.ready).then(() => {
         navigator.storage?.persist?.().catch(() => {});
-        const flag = 'robox-offline-ready-v32-account-admin';
+        const flag = 'robox-offline-ready-v32-community-1';
         if (!localStorage.getItem(flag)) {
           localStorage.setItem(flag, 'yes');
           showToast('Offline ready', 'BlockVerse can reopen after this first online visit');
@@ -755,7 +775,7 @@
   registerOfflineApp();
 
   const currentAppVersion = Number(appConfig.version) || 0;
-  const canonicalAppUrl = appConfig.canonicalUrl || 'https://mrawesomepro1.github.io/AWESOMECRAFT/robox-2-0/';
+  const canonicalAppUrl = appConfig.canonicalUrl || 'https://mrawesomepro1.github.io/AWESOMECRAFT/blockverse/';
   let latestAppVersion = currentAppVersion;
   async function checkForUpdates(manual = false) {
     try {
@@ -807,7 +827,7 @@
     button.id = id;
     button.className = className;
     button.dataset.openRobuxStore = 'true';
-    button.innerHTML = detail ? `<span>R+</span><div><b>${label}</b><small>${detail}</small></div>` : `<span>R+</span><b>${label}</b>`;
+    button.innerHTML = detail ? `<span>B+</span><div><b>${label}</b><small>${detail}</small></div>` : `<span>B+</span><b>${label}</b>`;
     return button;
   }
   function injectRobuxStoreUI() {
@@ -815,19 +835,19 @@
     if (download) download.href = appConfig.downloadFile || 'robox-update-32-download.zip';
     const walletPill = $('#walletCoins')?.closest('.coin-pill');
     if (walletPill && !$('#topRobuxButton')) walletPill.insertAdjacentElement('afterend', makeRobuxButton('topRobuxButton', 'robux-store-button top-robux-button', 'BUY'));
-    if ($('#downloadGameButton') && !$('#homeRobuxButton')) $('#downloadGameButton').insertAdjacentElement('beforebegin', makeRobuxButton('homeRobuxButton', 'home-robux-button', 'BUY ROBUX'));
+    if ($('#downloadGameButton') && !$('#homeRobuxButton')) $('#downloadGameButton').insertAdjacentElement('beforebegin', makeRobuxButton('homeRobuxButton', 'home-robux-button', 'BUY BOX MONEY'));
     const petActions = $('.pet-page-actions');
     if (petActions && !$('#petRobuxButton')) {
       const petCoins = $('#petCoins')?.closest('.coin-pill');
-      const button = makeRobuxButton('petRobuxButton', 'mini-robux-button', 'BUY ROBUX');
+      const button = makeRobuxButton('petRobuxButton', 'mini-robux-button', 'BUY BOX MONEY');
       if (petCoins) petCoins.insertAdjacentElement('beforebegin', button); else petActions.appendChild(button);
     }
     const designerBalance = $('.designer-balance');
-    if (designerBalance && !$('#designerRobuxButton')) designerBalance.insertAdjacentElement('afterend', makeRobuxButton('designerRobuxButton', 'designer-buy-robux', 'GET MORE ROBUX'));
+    if (designerBalance && !$('#designerRobuxButton')) designerBalance.insertAdjacentElement('afterend', makeRobuxButton('designerRobuxButton', 'designer-buy-robux', 'GET MORE BOX MONEY'));
     const gameShopCoins = $('#gamePetCoins')?.closest('.coin-pill');
-    if (gameShopCoins && !$('#gameRobuxButton')) gameShopCoins.insertAdjacentElement('beforebegin', makeRobuxButton('gameRobuxButton', 'mini-robux-button game-robux-button', 'BUY ROBUX'));
+    if (gameShopCoins && !$('#gameRobuxButton')) gameShopCoins.insertAdjacentElement('beforebegin', makeRobuxButton('gameRobuxButton', 'mini-robux-button game-robux-button', 'BUY BOX MONEY'));
     if (!$('#robuxStoreModal')) {
-      document.body.insertAdjacentHTML('beforeend', `<div class="modal robux-store-modal" id="robuxStoreModal" role="dialog" aria-modal="true" aria-labelledby="robuxStoreTitle"><div class="modal-card robux-store-card"><button class="modal-close" id="closeRobuxStore" aria-label="Close Robux store">×</button><div class="robux-store-hero"><div><p class="eyebrow">KIDTOPIA EXCHANGE</p><h2 id="robuxStoreTitle">Buy Robux</h2><p>Use Kidtopia Money to buy pretend Robux for this BlockVerse profile.</p></div><div class="robux-wallet-stack"><div class="robux-balance-card"><span>YOUR ROBUX</span><strong><i class="coin">R</i> <b id="storeCoins">100</b></strong></div><div class="kidtopia-balance-card"><span>KIDTOPIA MONEY</span><strong>K <b id="storeKidtopiaMoney">5,000</b></strong></div></div></div><div class="robux-bundle-grid" id="robuxBundleGrid"></div><form class="custom-robux-form" id="customRobuxForm"><label for="customRobuxAmount"><span>CUSTOM ROBUX AMOUNT</span><input id="customRobuxAmount" type="number" inputmode="numeric" min="1" step="1" value="100" placeholder="Infinite custom amount"></label><button type="submit">BUY CUSTOM</button><small id="customRobuxCost">No max — costs K 10 Kidtopia Money</small></form><form class="promo-code-form" id="robuxPromoForm"><label for="robuxPromoCode"><span>PROMO CODE</span><input id="robuxPromoCode" autocomplete="off" inputmode="text" maxlength="20" placeholder="Try 2017"></label><button type="submit">APPLY</button><small id="robuxPromoStatus">Enter code 2017 for 100% off.</small></form><p class="robux-safe-note"><b>BlockVerse-only store:</b> these are pretend in-game purchases. No real money, payment cards, or Roblox account is used. Kidtopia Money is pretend game money too.</p><p class="robux-store-message" id="robuxStoreMessage" aria-live="polite"></p></div></div>`);
+      document.body.insertAdjacentHTML('beforeend', `<div class="modal robux-store-modal" id="robuxStoreModal" role="dialog" aria-modal="true" aria-labelledby="robuxStoreTitle"><div class="modal-card robux-store-card"><button class="modal-close" id="closeRobuxStore" aria-label="Close Box Money store">×</button><div class="robux-store-hero"><div><p class="eyebrow">KIDTOPIA EXCHANGE</p><h2 id="robuxStoreTitle">Buy Box Money</h2><p>Signed-in purchases use your online Box Money wallet. Your online exchange starts with K 5,000. Guest play and the device banking simulator are separate.</p></div><div class="robux-wallet-stack"><div class="robux-balance-card"><span>YOUR BOX MONEY</span><strong><i class="coin">B</i> <b id="storeCoins">100</b></strong></div><div class="kidtopia-balance-card"><span>KIDTOPIA MONEY</span><strong>K <b id="storeKidtopiaMoney">5,000</b></strong></div></div></div><div class="robux-bundle-grid" id="robuxBundleGrid"></div><form class="custom-robux-form" id="customRobuxForm"><label for="customRobuxAmount"><span>CUSTOM BOX MONEY AMOUNT</span><input id="customRobuxAmount" type="number" inputmode="numeric" min="1" step="1" value="100" placeholder="Infinite custom amount"></label><button type="submit">BUY CUSTOM</button><small id="customRobuxCost">No max — costs K 10 Kidtopia Money</small></form><form class="promo-code-form" id="robuxPromoForm"><label for="robuxPromoCode"><span>PROMO CODE</span><input id="robuxPromoCode" autocomplete="off" inputmode="text" maxlength="20" placeholder="Try 2017"></label><button type="submit">APPLY</button><small id="robuxPromoStatus">Enter code 2017 for 100% off.</small></form><p class="robux-safe-note"><b>BlockVerse-only store:</b> these are pretend in-game purchases. No real money, payment cards, or Roblox account is used. Kidtopia Money is pretend game money too.</p><p class="robux-store-message" id="robuxStoreMessage" aria-live="polite"></p></div></div>`);
     }
     const storeCard = $('#robuxStoreModal .robux-store-card');
     if (storeCard && !$('#shopAdminAccess')) {
@@ -836,6 +856,7 @@
       section.className = 'shop-admin-access';
       section.innerHTML = `<div class="shop-admin-heading"><div><strong>Admin Panel</strong><p>For the three approved admin accounts.</p></div><button type="button" id="openShopAdmin">OPEN ADMIN PANEL</button></div><details><summary>Activate this account</summary><form id="shopAdminActivation"><label for="shopAdminCode">One-time activation code</label><div class="shop-admin-code-row"><input id="shopAdminCode" type="password" autocomplete="off" spellcheck="false" autocapitalize="none" maxlength="160" required placeholder="Enter your activation code"><button type="submit">CONTINUE</button></div><p>Unused codes never expire and can be used once. Admin access stays with the account that activates it, not other accounts on this browser.</p><p id="shopAdminMessage" role="alert"></p></form></details>`;
       storeCard.querySelector('.robux-store-hero').before(section);
+      section.insertAdjacentHTML('afterend','<div class="bv-strip"><div><b>Creator Market</b><p>Buy and sell hats and outfits with your online Box Money.</p></div><button type="button" data-bv="open">Open Creator Market</button></div>');
     }
     if (storeCard && !$('#proOneBankingCard')) {
       storeCard.insertAdjacentHTML('beforeend', `<div class="pro-one-banking-card" id="proOneBankingCard"><div><p class="eyebrow">PRO ONE BANKING WEBSITE</p><h3>Connect Kidtopia Money</h3><p>Your Kidtopia Money can sync with the Pro One Banking website on this public site.</p><small id="proOneBankingStatus">Not connected yet</small></div><div class="pro-one-bank-balance"><span>BANK BALANCE</span><strong>K <b id="proOneBankingBalance">5,000</b></strong></div><div class="pro-one-bank-actions"><button type="button" id="connectProOneBanking">CONNECT BANK</button><button type="button" id="openProOneBanking">OPEN WEBSITE</button><a id="proOneBankingLink" href="https://mrawesomepro1.github.io/AWESOMECRAFT/pro-one-banking/" target="_blank" rel="noopener">PUBLIC BANK LINK</a></div></div>`);
@@ -844,11 +865,11 @@
   function renderRobuxStore() {
     const grid = $('#robuxBundleGrid');
     if (!grid) return;
-    grid.innerHTML = robuxBundles.map((bundle, index) => `<button class="robux-bundle ${index === 1 ? 'featured' : ''}" type="button" data-robux-amount="${bundle.amount}"><span class="coin">R</span><strong>${formatRobux(bundle.amount)}</strong><b>${escapeHTML(bundle.name)}</b><small>${escapeHTML(bundle.note)}</small><em>${escapeHTML(robuxCostLabel(bundle.amount))}</em></button>`).join('');
+    grid.innerHTML = robuxBundles.map((bundle, index) => `<button class="robux-bundle ${index === 1 ? 'featured' : ''}" type="button" data-robux-amount="${bundle.amount}"><span class="coin">B</span><strong>${formatRobux(bundle.amount)}</strong><b>${escapeHTML(bundle.name)}</b><small>${escapeHTML(bundle.note)}</small><em>${escapeHTML(robuxCostLabel(bundle.amount))}</em></button>`).join('');
     const storeCoins = $('#storeCoins');
     if (storeCoins) storeCoins.textContent = profile.coins;
     const kidtopiaMoney = $('#storeKidtopiaMoney');
-    if (kidtopiaMoney) kidtopiaMoney.textContent = formatRobux(profile.kidtopiaMoney);
+    if (kidtopiaMoney) kidtopiaMoney.textContent = formatRobux(community.session()?profile.onlineKidtopia:profile.kidtopiaMoney);
     updateCustomRobuxCost();
     renderRobuxPromoCode();
     renderProOneBankingStatus();
@@ -887,36 +908,37 @@
     profile.activeRobuxPromoCode = promo.code;
     saveProfile(`Promo code ${promo.code} applied`);
     renderRobuxStore();
-    $('#robuxStoreMessage').textContent = `Promo code ${promo.code} applied: 100% off Robux purchases.`;
+    $('#robuxStoreMessage').textContent = `Promo code ${promo.code} applied: 100% off Box Money purchases.`;
     showToast('Promo code applied!', `${promo.code} gives 100% off`);
     beep(920, .14);
   }
-  function buyRobuxWithKidtopia(amount) {
+  async function buyRobuxWithKidtopia(amount) {
     amount = readWholeAmount(amount);
     if (!amount) {
-      $('#robuxStoreMessage').textContent = 'Enter a custom Robux amount of 1 or more.';
+      $('#robuxStoreMessage').textContent = 'Enter a custom Box Money amount of 1 or more.';
       return;
     }
     const deal = robuxCostWithPromo(amount);
     const cost = deal.finalCost;
-    if (profile.kidtopiaMoney < cost) {
+    if ((community.session()?profile.onlineKidtopia:profile.kidtopiaMoney) < cost) {
       $('#robuxStoreMessage').textContent = `You need K ${formatRobux(cost - profile.kidtopiaMoney)} more Kidtopia Money.`;
       showToast('Not enough Kidtopia Money', `Need K ${formatRobux(cost)}`);
       beep(240, .12);
       return;
     }
-    profile.kidtopiaMoney -= cost;
-    profile.coins += amount;
-    const purchaseNote = cost ? `Bought R ${formatRobux(amount)} Robux with Kidtopia Money` : `Promo code ${deal.promo?.code || 'FREE'} redeemed for R ${formatRobux(amount)} Robux`;
+    if(!await walletChange('exchange',amount,{promo:deal.promo?.code||''}))return;
+    if(!community.session())profile.kidtopiaMoney -= cost;
+    const purchaseNote = cost ? `Bought B ${formatRobux(amount)} Box Money with Kidtopia Money` : `Promo code ${deal.promo?.code || 'FREE'} redeemed for B ${formatRobux(amount)} Box Money`;
     saveProfile(purchaseNote);
     renderRobuxStore();
-    const saveNote = sessionMode === 'account' ? 'Saved to your account.' : 'Guest Robux may reset when the guest session ends.';
+    const saveNote = sessionMode === 'account' ? 'Saved to your account.' : 'Guest Box Money may reset when the guest session ends.';
     const paidText = cost ? `with K ${formatRobux(cost)} Kidtopia Money` : `free with code ${deal.promo?.code || 'PROMO'}`;
-    $('#robuxStoreMessage').textContent = `Bought R ${formatRobux(amount)} ${paidText}. ${saveNote}`;
-    showToast('Robux bought!', cost ? `+R ${formatRobux(amount)} - K ${formatRobux(cost)}` : `+R ${formatRobux(amount)} - 100% off`);
+    $('#robuxStoreMessage').textContent = `Bought B ${formatRobux(amount)} ${paidText}. ${saveNote}`;
+    showToast('Box Money bought!', cost ? `+B ${formatRobux(amount)} - K ${formatRobux(cost)}` : `+B ${formatRobux(amount)} - 100% off`);
     beep(1040, .18);
   }
   function openRobuxStore() {
+    if(community.session())community.refresh().then(renderRobuxStore).catch(()=>{});
     renderRobuxStore();
     $('#robuxStoreMessage').textContent = '';
     $('#robuxStoreModal').classList.add('show');
@@ -1034,8 +1056,9 @@
   });
   applyControlMode(controlMode, false);
 
-  $('#claimDaily').addEventListener('click', event => {
+  $('#claimDaily').addEventListener('click', async event => {
     if (profile.dailyClaimed) return;
+    if(community.session()){try{await community.act('daily');saveProfile()}catch(e){showToast('Daily bonus',e.message)}return}
     profile.coins += 25; profile.dailyClaimed = true; saveProfile(); beep(880, .13);
     event.currentTarget.textContent = '✓ Claimed today'; event.currentTarget.disabled = true;
   });
@@ -1290,7 +1313,7 @@
       const name = friend.name || 'Player';
       const id = friend.id || name.toLowerCase();
       const color = friend.color || 'violet';
-      return `<article class="saved" data-friend-id="${id}"><span class="friend-avatar ${color}">${name.charAt(0).toUpperCase()}</span><div><h3>${name}</h3><p>Friend • Saved player</p></div><div class="friend-card-actions"><button class="play-together-btn" data-friend-action="play-together">PLAY TOGETHER</button><button class="unfriend-btn" data-friend-action="unfriend">UNFRIEND</button></div></article>`;
+      return `<article class="saved" data-friend-id="${id}"><span class="friend-avatar ${color}">${name.charAt(0).toUpperCase()}</span><div><h3>${escapeHTML(name)}${friend.verified?' ✓':''}</h3><p>${friend.room?"Playing in a public room":"Friend"}</p></div><div class="friend-card-actions"><button class="play-together-btn" data-friend-action="play-together">PLAY TOGETHER</button><button class="unfriend-btn" data-friend-action="unfriend">UNFRIEND</button></div></article>`;
     }).join('');
   }
 
@@ -1299,8 +1322,8 @@
     return [...petCatalog, ...(Array.isArray(profile.customPets) ? profile.customPets : [])].map(pet => {
       const owned = ownedPets.includes(pet.id);
       const equipped = profile.equippedPet === pet.id;
-      const label = equipped ? 'EQUIPPED' : owned ? 'EQUIP' : `GET FOR R ${pet.price}`;
-      return `<article class="pet-card ${equipped ? 'equipped' : ''}"><div class="pet-art ${pet.type}" style="--pet-color:${pet.color};--pet-accent:${pet.accent}"><span>${pet.icon}</span>${equipped ? '<b>FOLLOWING YOU</b>' : ''}</div><div class="pet-info"><p class="eyebrow">${owned ? 'OWNED PET' : `R ${pet.price} ROBUX`}</p><h3>${escapeHTML(pet.name)}</h3><p>${escapeHTML(pet.description)}</p><button data-pet-id="${pet.id}" data-pet-action="${owned ? 'equip' : 'buy'}" ${equipped ? 'disabled' : ''}>${label}</button></div></article>`;
+      const label = equipped ? 'EQUIPPED' : owned ? 'EQUIP' : `GET FOR B ${pet.price}`;
+      return `<article class="pet-card ${equipped ? 'equipped' : ''}"><div class="pet-art ${pet.type}" style="--pet-color:${pet.color};--pet-accent:${pet.accent}"><span>${pet.icon}</span>${equipped ? '<b>FOLLOWING YOU</b>' : ''}</div><div class="pet-info"><p class="eyebrow">${owned ? 'OWNED PET' : `B ${pet.price} BOX MONEY`}</p><h3>${escapeHTML(pet.name)}</h3><p>${escapeHTML(pet.description)}</p><button data-pet-id="${pet.id}" data-pet-action="${owned ? 'equip' : 'buy'}" ${equipped ? 'disabled' : ''}>${label}</button></div></article>`;
     }).join('');
   }
   function renderPets() {
@@ -1341,8 +1364,8 @@
     return items.map(item => {
       const owned = ownedItems.includes(item.id);
       const madeByYou = item.ownerKey === String(profile.name || '').toLowerCase();
-      const label = owned ? 'OWNED' : `BUY FOR R ${formatRobux(item.price)}`;
-      return `<article class="shop-item-card ${owned ? 'owned' : ''}" style="--item-color:${escapeHTML(item.color)}"><div class="shop-item-art"><span>${escapeHTML(item.icon)}</span></div><div class="shop-item-info"><p class="eyebrow">${madeByYou ? 'YOUR CREATION' : `R ${formatRobux(item.price)} ROBUX`}</p><h3>${escapeHTML(item.name)}</h3><p>${escapeHTML(item.description)}</p><small>By ${escapeHTML(item.owner)}</small><button data-shop-item-id="${escapeHTML(item.id)}" ${owned ? 'disabled' : ''}>${label}</button></div></article>`;
+      const label = owned ? 'OWNED' : `BUY FOR B ${formatRobux(item.price)}`;
+      return `<article class="shop-item-card ${owned ? 'owned' : ''}" style="--item-color:${escapeHTML(item.color)}"><div class="shop-item-art"><span>${escapeHTML(item.icon)}</span></div><div class="shop-item-info"><p class="eyebrow">${madeByYou ? 'YOUR CREATION' : `B ${formatRobux(item.price)} BOX MONEY`}</p><h3>${escapeHTML(item.name)}</h3><p>${escapeHTML(item.description)}</p><small>By ${escapeHTML(item.owner)}</small><button data-shop-item-id="${escapeHTML(item.id)}" ${owned ? 'disabled' : ''}>${label}</button></div></article>`;
     }).join('');
   }
   function renderShopItems() {
@@ -1352,7 +1375,7 @@
     if (count) count.textContent = `${mine.length} by you • ${items.length} in shop`;
     const created = $('#createdShopItems');
     if (created) {
-      created.innerHTML = mine.length ? mine.map(item => `<article class="created-shop-item" style="--item-color:${escapeHTML(item.color)}"><span>${escapeHTML(item.icon)}</span><div><b>${escapeHTML(item.name)}</b><small>In shop for R ${formatRobux(item.price)}</small></div><button data-delete-shop-item="${escapeHTML(item.id)}">DELETE</button></article>`).join('') : `<div class="created-shop-empty">No items made by you yet. Fill out the maker above and press Put In Shop.</div>`;
+      created.innerHTML = mine.length ? mine.map(item => `<article class="created-shop-item" style="--item-color:${escapeHTML(item.color)}"><span>${escapeHTML(item.icon)}</span><div><b>${escapeHTML(item.name)}</b><small>In shop for B ${formatRobux(item.price)}</small></div><button data-delete-shop-item="${escapeHTML(item.id)}">DELETE</button></article>`).join('') : `<div class="created-shop-empty">No items made by you yet. Fill out the maker above and press Put In Shop.</div>`;
     }
     const grid = $('#gameShopItemGrid');
     if (grid) grid.innerHTML = shopItemCardsMarkup();
@@ -1366,7 +1389,7 @@
     const name = $('#shopItemName').value.trim();
     const price = readWholeAmount($('#shopItemPrice').value);
     if (name.length < 2) { message.textContent = 'Give your shop item a name with at least 2 characters.'; return; }
-    if (!price) { message.textContent = 'Set a Robux price of 1 or more.'; return; }
+    if (!price) { message.textContent = 'Set a Box Money price of 1 or more.'; return; }
     const type = $('#shopItemType').value;
     const item = cleanShopItem({
       id:`shop-${Date.now()}-${Math.random().toString(16).slice(2)}`,
@@ -1387,26 +1410,26 @@
     saveProfile(`Created shop item ${item.name}`);
     $('#shopItemName').value = '';
     $('#shopItemDescription').value = '';
-    message.textContent = `${item.name} is now in the shop for R ${formatRobux(item.price)}.`;
+    message.textContent = `${item.name} is now in the shop for B ${formatRobux(item.price)}.`;
     renderShopItems();
-    showToast('Item added to shop!', `${item.name} costs R ${formatRobux(item.price)}`);
+    showToast('Item added to shop!', `${item.name} costs B ${formatRobux(item.price)}`);
     beep(980, .18);
   }
-  function buyShopItem(itemId) {
+  async function buyShopItem(itemId) {
     const item = shopItemsCatalog().find(entry => entry.id === itemId);
     if (!item) return;
     if (!Array.isArray(profile.ownedShopItems)) profile.ownedShopItems = [];
     if (profile.ownedShopItems.includes(item.id)) return;
     if (profile.coins < item.price) {
-      $('#gameShopItemMessage').textContent = `You need R ${formatRobux(item.price - profile.coins)} more for ${item.name}.`;
-      showToast('Not enough Robux', `Need R ${formatRobux(item.price)}`);
+      $('#gameShopItemMessage').textContent = `You need B ${formatRobux(item.price - profile.coins)} more for ${item.name}.`;
+      showToast('Not enough Box Money', `Need B ${formatRobux(item.price)}`);
       beep(240, .12);
       return;
     }
-    profile.coins -= item.price;
+    if(!await walletChange('gameSpend',item.price))return;
     profile.ownedShopItems.push(item.id);
     saveProfile(`Bought shop item ${item.name}`);
-    $('#gameShopItemMessage').textContent = `${item.name} bought for R ${formatRobux(item.price)}.`;
+    $('#gameShopItemMessage').textContent = `${item.name} bought for B ${formatRobux(item.price)}.`;
     renderShopItems();
     showToast(`${item.name} bought!`, `Made by ${item.owner}`);
     beep(1050, .16);
@@ -1420,19 +1443,19 @@
     showToast('Removed from shop', item.name);
     beep(420, .1);
   }
-  function handlePetAction(event) {
+  async function handlePetAction(event) {
     const button = event.target.closest('[data-pet-id]');
     if (!button) return;
     const pet = [...petCatalog, ...(profile.customPets || [])].find(item => item.id === button.dataset.petId);
     if (!pet) return;
     if (!Array.isArray(profile.pets)) profile.pets = [];
     if (button.dataset.petAction === 'buy') {
-      if (profile.coins < pet.price) { showToast('Not enough Robux', `You need R ${pet.price - profile.coins} more for ${pet.name}`); beep(240, .12); return; }
-      profile.coins -= pet.price;
+      if (profile.coins < pet.price) { showToast('Not enough Box Money', `You need B ${pet.price - profile.coins} more for ${pet.name}`); beep(240, .12); return; }
+      if(!await walletChange('gameSpend',pet.price))return;
       profile.pets.push(pet.id);
       profile.equippedPet = pet.id;
       saveProfile();
-      showToast(`${pet.name} unlocked!`, `R ${pet.price} Robux paid • Pet equipped`);
+      showToast(`${pet.name} unlocked!`, `B ${pet.price} Box Money paid • Pet equipped`);
       beep(980, .18);
       return;
     }
@@ -1470,15 +1493,15 @@
   $('#customPetColor').addEventListener('input', updatePetDesignerPreview);
   $('#customPetAccent').addEventListener('input', updatePetDesignerPreview);
   $$('input[name="customPetType"]').forEach(input => input.addEventListener('change', updatePetDesignerPreview));
-  $('#petDesignerForm').addEventListener('submit', event => {
+  $('#petDesignerForm').addEventListener('submit', async event => {
     event.preventDefault();
     const message = $('#designerMessage'), name = $('#customPetName').value.trim();
     if (sessionMode !== 'account') { message.textContent = 'Create or sign in to an account before designing a pet.'; beep(240, .12); return; }
     if (name.length < 2) { message.textContent = 'Give your pet a name with at least 2 characters.'; return; }
-    if (profile.coins < 1000) { message.textContent = `You need R ${1000 - profile.coins} more Robux to create this pet.`; beep(240, .12); return; }
+    if (profile.coins < 1000) { message.textContent = `You need B ${1000 - profile.coins} more Box Money to create this pet.`; beep(240, .12); return; }
     const type = $('input[name="customPetType"]:checked')?.value || 'pup';
     const customPet = { id:`custom-${Date.now()}`, name, type, icon:customPetIcons[type], price:1000, color:$('#customPetColor').value, accent:$('#customPetAccent').value, description:`A one-of-a-kind ${type} designed by ${profile.name}.`, custom:true };
-    profile.coins -= 1000;
+    if(!await walletChange('gameSpend',1000))return;
     profile.customPets.push(customPet);
     profile.pets.push(customPet.id);
     profile.equippedPet = customPet.id;
@@ -1486,7 +1509,7 @@
     $('#customPetName').value = '';
     message.textContent = '';
     switchView('pets');
-    showToast(`${customPet.name} created!`, 'R 1,000 Robux paid • Custom pet equipped');
+    showToast(`${customPet.name} created!`, 'B 1,000 Box Money paid • Custom pet equipped');
     beep(1080, .2);
   });
 
@@ -2004,7 +2027,7 @@
   });
   $$('[data-close-friends]').forEach(button => button.addEventListener('click', closeFriendFinder));
   addFriendModal.addEventListener('click', event => { if (event.target === addFriendModal) closeFriendFinder(); });
-  $('#addFriendForm').addEventListener('submit', event => {
+  $('#addFriendForm').addEventListener('submit', async event => {
     event.preventDefault();
     const input = $('#friendUsernameInput');
     const username = input.value.trim();
@@ -2013,14 +2036,7 @@
     if (!/^[A-Za-z0-9_]{3,16}$/.test(username)) { message.textContent = 'Enter a valid username with 3–16 characters.'; return; }
     if (username.toLowerCase() === profile.name.toLowerCase()) { message.textContent = 'You cannot add your own account.'; return; }
     if (profile.friends.some(friend => friend.name.toLowerCase() === username.toLowerCase())) { message.textContent = `${username} is already your friend.`; return; }
-    const colors = ['pink','blue','green','amber','violet'];
-    const colorIndex = [...username].reduce((total, letter) => total + letter.charCodeAt(0), 0) % colors.length;
-    profile.friends.push({ id: username.toLowerCase(), name: username, color: colors[colorIndex] });
-    saveProfile();
-    message.textContent = `${username} was added to your friends!`;
-    message.classList.add('success');
-    input.value = '';
-    beep(880, .12);
+    try{await community.act('request',{name:username});message.textContent='Request sent to '+username+'. They can accept it in Friends.';input.value='';message.classList.add('success');beep(880,.12)}catch(e){message.textContent=e.message}
   });
   $('#friendList').addEventListener('click', event => {
     const button = event.target.closest('[data-friend-action]');
@@ -2029,7 +2045,7 @@
     const friendId = card.dataset.friendId;
     const friend = profile.friends.find(item => (item.id || item.name.toLowerCase()) === friendId);
     if (button.dataset.friendAction === 'play-together') {
-      openMultiplayerSetup(friend?.name || 'This friend');
+      if(friend?.room&&friend.world){syncPublicWorldsFromServer().then(()=>enterPublicRoom(friend.world,'join',friend.room));}else openMultiplayerSetup(friend?.name || 'This friend');
       return;
     }
     if (button.dataset.friendAction !== 'unfriend') return;
@@ -2040,10 +2056,9 @@
   function closeUnfriendPrompt() { pendingUnfriendId = null; unfriendModal.classList.remove('show'); }
   $$('[data-cancel-unfriend]').forEach(button => button.addEventListener('click', closeUnfriendPrompt));
   unfriendModal.addEventListener('click', event => { if (event.target === unfriendModal) closeUnfriendPrompt(); });
-  $('#confirmUnfriend').addEventListener('click', () => {
+  $('#confirmUnfriend').addEventListener('click', async () => {
     if (!pendingUnfriendId) return;
-    profile.friends = profile.friends.filter(friend => (friend.id || friend.name.toLowerCase()) !== pendingUnfriendId);
-    saveProfile(); closeUnfriendPrompt(); beep(360, .1);
+    try{await community.act('remove',{name:pendingUnfriendId});closeUnfriendPrompt();beep(360,.1)}catch(e){closeUnfriendPrompt();$('#bvFriendMessage').textContent=e.message}
   });
 
   const settingsModal = $('#settingsModal');
@@ -2070,6 +2085,7 @@
     if (game.active) leaveGame();
     settingsModal.classList.remove('show');
     accountSwitcherModal.classList.remove('show');
+    community.clear();$('#createPassword').value='';$('#signInPassword').value='';
     sessionMode = 'signed-out'; profile = defaultProfile(); updateProfileUI(); syncCustomizer();
     $('#appShell').setAttribute('inert', '');
     accountScreen.classList.remove('hidden');
@@ -2114,31 +2130,9 @@
     if (remove) { openDeleteAccount(remove.dataset.deleteAccount); return; }
     const button = event.target.closest('[data-switch-account]');
     if (!button || button.disabled) return;
-    const previousProfile = profile, previousMode = sessionMode;
-    let savedState = [];
-    $('#accountSwitchMessage').textContent = '';
-    try {
-      const account = readAccounts()[button.dataset.switchAccount];
-      if (!account?.profile) { renderSavedAccounts(); return; }
-      if (!account.profile.ageVerified) { showAccountScreen('signin', account.username); return; }
-      savedState = ['robox-accounts','robox-account','robox-world-library'].map(key => [key, localStorage.getItem(key)]);
-      if (game.active) leaveGame();
-      enterSession(account.profile, 'account');
-      closeAccountSwitcher();
-      showToast('Account switched', `Now playing as ${account.username}`);
-    } catch (error) {
-      // A switch updates several legacy save keys. Restore earlier writes if a later one fails.
-      for (const [key, value] of savedState) {
-        try {
-          if (localStorage.getItem(key) !== value) {
-            if (value === null) localStorage.removeItem(key);
-            else localStorage.setItem(key, value);
-          }
-        } catch (_) { /* Keep the original error visible; never clear unrelated saved data. */ }
-      }
-      profile = previousProfile; sessionMode = previousMode;
-      accountSwitchError(error);
-    }
+    const a=readAccounts()[button.dataset.switchAccount];if(!a)return;
+    showAccountScreen(a.profile.memberId?'signin':'create',a.username);
+    if(a.profile.memberId)$('#signInPassword').focus();else{$('#createUsername').value=a.username;$('#bvLegacy').value=a.username.toLowerCase();showAuthMessage('Set a password to register your existing profile. If the name is taken, choose a new one.');$('#createPassword').focus();}
   });
   $('#addAnotherAccount').addEventListener('click', () => showAccountScreen('create'));
   $('#signOutButton').addEventListener('click', () => {
@@ -2149,7 +2143,7 @@
   function openDeleteAccount(key) {
     const account = readAccounts()[key];
     if (!account) return;
-    deletingAccount = account.username;
+    deletingAccount = account.username;$('#bvDeletePass').value='';$('#bvDeletePassWrap').hidden=!account.profile.memberId;
     $('#deleteAccountName').textContent = deletingAccount;
     $('#deleteAccountConfirm').value = '';
     $('#deleteAccountError').textContent = '';
@@ -2170,7 +2164,7 @@
     const target=readAccounts()[key];if(!target)return;
     let revoked=false;
     deletingAccountBusy=true;$('#confirmDeleteAccount').disabled=true;$('#cancelDeleteAccount').disabled=true;
-    try{revoked=await adminAccounts.revokeForDeletion(target);}
+    try{if(target.profile.memberId){const password=$('#bvDeletePass').value;const a=await community.post({action:'login',name:target.username,password});if(a.id!==target.profile.memberId)throw Error('Account mismatch.');await community.post({action:'delete',token:a.token,password});revoked=true;$('#bvDeletePass').value='';}}
     catch(error){$('#deleteAccountError').textContent=error.message;deletingAccountBusy=false;$('#confirmDeleteAccount').disabled=false;$('#cancelDeleteAccount').disabled=false;return;}
     const snapshots = ['robox-accounts','robox-account','robox-world-library'].map(k => [k, localStorage.getItem(k)]);
     try {
@@ -2408,7 +2402,7 @@
     grid.innerHTML = machineShopCatalog.map(item => {
       const owned = item.kind === 'item' && profile.machineItems.includes(item.id);
       const boostTime = item.effect ? Math.ceil(game.boosts[item.effect] || 0) : 0;
-      const label = owned ? 'OWNED' : boostTime > 0 ? `${boostTime}s LEFT` : `BUY FOR R ${item.price}`;
+      const label = owned ? 'OWNED' : boostTime > 0 ? `${boostTime}s LEFT` : `BUY FOR B ${item.price}`;
       return `<button class="machine-shop-card ${owned || boostTime > 0 ? 'owned' : ''}" type="button" data-machine-item="${item.id}" ${owned ? 'disabled' : ''}><span>${item.kind === 'boost' ? '⚡' : '✦'}</span><b>${escapeHTML(item.name)}</b><small>${escapeHTML(item.description)}</small><em>${label}</em></button>`;
     }).join('');
   }
@@ -2425,22 +2419,22 @@
     $('#robuxMachineModal').classList.remove('show');
     if (game.active) game.paused = false;
   }
-  function buyMachineItem(itemId) {
+  async function buyMachineItem(itemId) {
     const item = machineShopCatalog.find(entry => entry.id === itemId);
     if (!item) return;
     if (item.kind === 'item' && profile.machineItems.includes(item.id)) return;
     if (profile.coins < item.price) {
-      $('#machineShopMessage').textContent = `You need R ${formatRobux(item.price - profile.coins)} more Robux for ${item.name}.`;
-      showToast('Not enough Robux', `Need R ${formatRobux(item.price)}`);
+      $('#machineShopMessage').textContent = `You need B ${formatRobux(item.price - profile.coins)} more Box Money for ${item.name}.`;
+      showToast('Not enough Box Money', `Need B ${formatRobux(item.price)}`);
       beep(240, .12);
       return;
     }
-    profile.coins -= item.price;
+    if(!await walletChange('gameSpend',item.price))return;
     if (item.kind === 'boost') game.boosts[item.effect] = Math.max(game.boosts[item.effect] || 0, item.duration);
     else profile.machineItems.push(item.id);
     saveProfile();
     renderRobuxMachineShop();
-    $('#machineShopMessage').textContent = `${item.name} bought for R ${formatRobux(item.price)}.`;
+    $('#machineShopMessage').textContent = `${item.name} bought for B ${formatRobux(item.price)}.`;
     showToast(`${item.name} bought!`, item.kind === 'boost' ? 'Boost active in this world' : 'Saved to your profile');
     spawnParticles(game.player.x, game.player.y, game.player.z + .5, '#ffd35a', 24);
     beep(1120, .18);
@@ -2594,7 +2588,7 @@
     const nova = nearNpc();
     if (machine || nova) {
       $('kbd', prompt).textContent = machine ? 'E' : 'F';
-      $('span', prompt).textContent = machine ? 'Use Robux Machine' : 'Talk to Nova';
+      $('span', prompt).textContent = machine ? 'Use Box Money Machine' : 'Talk to Nova';
       prompt.classList.add('show');
       $('#mobileInteract').textContent = machine ? 'MACHINE' : 'TALK';
       return;
@@ -2644,7 +2638,7 @@
     game.carriedBrainrot = null;
     game.brainrotScore += 1;
     const reward = Math.max(10, brainrot.value * 25);
-    profile.coins += reward;
+    void walletChange('gameReward',reward);
     profile.xp = Math.min(500, profile.xp + 20 + brainrot.value * 4);
     saveBrainrotProgress();
     saveProfile(`Stored ${brainrot.name} in your Brainrot base`);
@@ -2738,9 +2732,9 @@
     }
     game.coins.forEach(coin => {
       if (!coin.got && Math.hypot(p.x-coin.x,p.y-coin.y) < (game.boosts.magnet > 0 ? 1.7 : .52) && Math.abs(p.z-coin.z) < 1.2) {
-        coin.got = true; game.collected++; profile.coins += 5; profile.xp = Math.min(500, profile.xp + 18); saveProfile();
-        spawnParticles(coin.x,coin.y,coin.z,game.world.accent,18); showToast(game.world.name === 'CRYSTAL CAVERNS' ? 'Crystal recovered!' : 'Coin collected!', '+5 R • +18 XP'); updateQuest(); beep(920,.1,.035);
-        if (game.collected === 5) setTimeout(() => { showToast('Quest complete!', '+50 R reward'); profile.coins += 50; saveProfile(); beep(1100,.2,.04); }, 500);
+        coin.got = true; game.collected++; void walletChange('gameReward',5); profile.xp = Math.min(500, profile.xp + 18); saveProfile();
+        spawnParticles(coin.x,coin.y,coin.z,game.world.accent,18); showToast(game.world.name === 'CRYSTAL CAVERNS' ? 'Crystal recovered!' : 'Coin collected!', '+5 B • +18 XP'); updateQuest(); beep(920,.1,.035);
+        if (game.collected === 5) setTimeout(() => { showToast('Quest complete!', '+50 B reward'); void walletChange('gameReward',50); saveProfile(); beep(1100,.2,.04); }, 500);
       }
     });
     game.particles.forEach(particle => { particle.z += particle.vz*dt; particle.x += particle.vx*dt; particle.y += particle.vy*dt; particle.vz -= 5*dt; particle.life -= dt; });
@@ -2880,7 +2874,7 @@
     ctx.fillStyle=skin;ctx.fillRect(-15,-47,30,27);ctx.fillStyle='#202330';ctx.fillRect(-8,-37,3,4);ctx.fillRect(6,-37,3,4);ctx.fillRect(-4,-29,9,2);
     ctx.fillStyle=isNpc?'#e9f4ff':(avatarProfile.hairColor||'#2b1b18');
     if(isNpc||avatarProfile.hair==='spikes'){ctx.beginPath();ctx.moveTo(-17,-46);ctx.lineTo(-13,-60);ctx.lineTo(-6,-50);ctx.lineTo(0,-63);ctx.lineTo(6,-50);ctx.lineTo(14,-59);ctx.lineTo(17,-45);ctx.closePath();ctx.fill();}
-    else if(avatarProfile.hair==='cap'){ctx.beginPath();ctx.ellipse(0,-49,18,10,0,Math.PI,0);ctx.fill();ctx.fillRect(8,-50,16,4);}
+    else if(avatarProfile.hair==='cap'){ctx.beginPath();ctx.ellipse(0,-49,18,10,0,Math.PI,0);ctx.fill();ctx.fillStyle=avatarProfile.hatAccent||ctx.fillStyle;ctx.fillRect(8,-50,16,4);}
     if(isNpc){ctx.fillStyle='#111827cc';ctx.fillRect(-25,-80,50,15);ctx.fillStyle='#fff';ctx.font='bold 8px Inter';ctx.fillText('NOVA',0,-70);}
     else if(displayName){const safeName=String(displayName).slice(0,16).toUpperCase();ctx.font='bold 8px Inter';const width=Math.max(52,ctx.measureText(safeName).width+14);ctx.fillStyle='#111827dd';ctx.fillRect(-width/2,-80,width,16);ctx.fillStyle='#55e6ff';ctx.textAlign='center';ctx.fillText(safeName,0,-69);}
     ctx.restore();
@@ -3089,9 +3083,8 @@
     ctx.fillStyle = skin;
     ctx.fillRect(-18, -132, 36, 32);
     ctx.fillStyle = avatarProfile.hairColor || '#2b1b18';
-    ctx.fillRect(-20, -136, 40, 11);
-    ctx.fillRect(-15, -144, 10, 11);
-    ctx.fillRect(4, -145, 10, 12);
+    if(avatarProfile.hair!=='none'){ctx.fillRect(-20,-136,40,11);
+    if(avatarProfile.hair==='cap'){ctx.fillStyle=avatarProfile.hatAccent||ctx.fillStyle;ctx.fillRect(-21,-130,49,5)}else{ctx.fillRect(-15,-144,10,11);ctx.fillRect(4,-145,10,12)}}
     ctx.fillStyle = '#202330';
     ctx.fillRect(-9, -119, 4, 5);
     ctx.fillRect(6, -119, 4, 5);

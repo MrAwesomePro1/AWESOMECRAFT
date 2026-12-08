@@ -1,81 +1,19 @@
-// Admin secrets live inside one saved profile, never in a browser-wide admin key.
-window.createRoboxAdminAccounts = function ({api,getSession,readAccounts,readSavedAccount,saveProfile,onMessage}) {
-  const origin=api?new URL(api).origin:'',endpoint=origin+'/api/admin';
-  const secret=()=>crypto.randomUUID()+crypto.randomUUID();
-  let panel=null,blocked=false;
-  const pending=new Set(),deleting=new Set();
-  const valid=a=>a&&/^[a-zA-Z0-9_-]{20,80}$/.test(a.id||'')&&/^[a-zA-Z0-9_-]{60,160}$/.test(a.key||'')&&/^[a-zA-Z0-9_-]{60,160}$/.test(a.token||'');
-  function current(id){
-    const {profile,mode}=getSession(),saved=readSavedAccount();
-    if(blocked||mode!=='account'||saved?.username!==profile.name||deleting.has(profile.adminAccess?.id))throw new Error('Sign into the intended BlockVerse account first.');
-    if(id&&profile.adminAccess?.id!==id)throw new Error('The account changed. Reopen Admin from the current account.');
-    if(id&&readAccounts()[profile.name.toLowerCase()]?.profile?.adminAccess?.id!==id)throw new Error('This account is no longer available.');
-    return profile;
-  }
-  function ensureIdentity(){
-    const profile=current();
-    if(!valid(profile.adminAccess)){
-      const previous=profile.adminAccess;
-      profile.adminAccess={id:crypto.randomUUID(),key:secret(),token:secret()};
-      try{saveProfile();if(readSavedAccount()?.profile?.adminAccess?.id!==profile.adminAccess.id)throw new Error('Account was not saved.');}
-      catch(e){profile.adminAccess=previous;throw new Error('Allow browser storage and save this account before activating admin access.');}
-    }
-    return profile;
-  }
-  function close(){
-    if(panel){try{panel.window.postMessage({type:'robox-admin-closed',channel:panel.channel},origin);panel.window.close();}catch{}panel=null;}
-  }
-  async function request(profile,payload){
-    const a=profile.adminAccess;if(!valid(a))throw new Error('This account has no saved admin identity.');
-    const response=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...payload,accountId:a.id,accountKey:a.key,accountName:profile.name,token:a.token}),signal:AbortSignal.timeout(15000)});
-    const result=await response.json();if(!response.ok)throw new Error(result.error||'Admin request failed.');
-    // The panel never receives or retains account credentials.
-    const {token,...safe}=result;return safe;
-  }
-  function open(activation=''){
-    try{
-      if(!api||location.protocol==='file:')throw new Error('Open the public BlockVerse website to use online admin tools.');
-      const profile=ensureIdentity();close();
-      const channel=crypto.randomUUID(),target=new URL('/admin',origin);
-      target.hash=new URLSearchParams({bridge:channel,origin:location.origin}).toString();
-      const child=window.open(target.href,'robox-admin-'+channel);
-      if(!child)throw new Error('Allow pop-ups for BlockVerse, then press Open Admin Panel again.');
-      panel={window:child,channel,accountId:profile.adminAccess.id,activation};
-      onMessage('Admin tools opened for '+profile.name+'. Switching accounts closes this panel.');
-    }catch(e){onMessage(e.message);}
-  }
-  window.addEventListener('message',event=>{
-    const active=panel,m=event.data;
-    if(!active||event.source!==active.window||event.origin!==origin||!m||m.channel!==active.channel)return;
-    const send=message=>{if(panel===active&&!active.window.closed)active.window.postMessage({...message,channel:active.channel},origin);};
-    let profile;try{profile=current(active.accountId);}catch{close();return;}
-    if(m.type==='robox-admin-ready'){send({type:'robox-admin-init',accountName:profile.name,activation:active.activation});active.activation='';return;}
-    if(m.type!=='robox-admin-request'||typeof m.requestId!=='string'||!m.payload||!['status','redeem','bindLegacy','hide','restore','control','release','spawn','ban','unban'].includes(m.payload.action))return;
-    const job=request(profile,m.payload);pending.add(job);
-    job.then(result=>{try{current(active.accountId);send({type:'robox-admin-response',requestId:m.requestId,result});}catch{close();}})
-      .catch(error=>send({type:'robox-admin-response',requestId:m.requestId,error:error.message}))
-      .finally(()=>pending.delete(job));
-  });
-  window.addEventListener('storage',event=>{
-    if(['robox-account','robox-accounts',null].includes(event.key)){
-      const {profile,mode}=getSession(),saved=readSavedAccount();
-      if(mode==='account'&&(saved?.username!==profile.name||saved?.profile?.adminAccess?.id!==profile.adminAccess?.id)){blocked=true;close();}
-    }
-  });
-  window.addEventListener('pagehide',close);
-  return {
-    open,
-    sessionChanged(){close();blocked=false;},
-    async revokeForDeletion(account){
-      const id=account?.profile?.adminAccess?.id;if(!id)return false;
-      if(!valid(account.profile.adminAccess))throw new Error('This account’s admin identity is damaged. Restore its saved data before deleting it.');
-      deleting.add(id);if(panel?.accountId===id)close();
-      try{
-        await Promise.allSettled([...pending]);
-        await request(account.profile,{action:'revokeAccount'});
-        return true;
-      }catch(e){throw new Error('Account not deleted. Connect to the internet so its admin access can be removed. '+e.message);}
-      finally{deleting.delete(id);}
-    }
-  };
+// Short-lived online sessions never enter URLs or the admin popup.
+window.createRoboxAdminAccounts=function({api,getSession,onMessage}){
+ const origin=api?new URL(api).origin:'';let panel=null;
+ function close(){if(panel){try{panel.child.close()}catch{}panel=null}}
+ window.addEventListener('pagehide',close);
+ window.addEventListener('storage',e=>{if(e.key==='robox-account'&&panel){try{if(JSON.parse(e.newValue)?.profile?.memberId!==panel.id)close()}catch{close()}}});
+ window.addEventListener('message',async e=>{
+   const p=panel,m=e.data,s=getSession();
+   if(!p||e.origin!==origin||e.source!==p.child||m?.channel!==p.channel)return;
+   if(!s.session||s.profile.memberId!==p.id){close();return}
+   const send=v=>{if(panel===p&&!p.child.closed)p.child.postMessage({...v,channel:p.channel},origin)};
+   if(m.type==='robox-admin-ready'){send({type:'robox-admin-init',accountName:s.profile.name,activation:p.activation});p.activation='';return}
+   if(m.type!=='robox-admin-request'||!['redeem','status','hide','restore','control','release','spawn','ban','unban'].includes(m.payload?.action))return;
+   try{const r=await fetch(origin+'/api/admin',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...m.payload,session:s.session}),signal:AbortSignal.timeout(15000)});const v=await r.json();if(!r.ok)throw Error(v.error||'Admin request failed.');send({type:'robox-admin-response',requestId:m.requestId,result:v})}
+   catch(err){send({type:'robox-admin-response',requestId:m.requestId,error:err.message})}
+ });
+ return {sessionChanged:close,open(activation=''){const s=getSession();if(!origin||!s.session||location.protocol==='file:'){onMessage('Sign in with your password on the public BlockVerse website.');return}
+ close();const channel=crypto.randomUUID(),url=new URL('/admin',origin);url.hash=new URLSearchParams({bridge:channel,origin:location.origin});const child=window.open(url,'blockverse-admin-'+channel);if(!child){onMessage('Allow pop-ups, then open Admin again.');return}panel={id:s.profile.memberId,channel,child,activation};onMessage('Admin opened for '+s.profile.name+'.');}};
 };

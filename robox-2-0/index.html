@@ -18,14 +18,14 @@
   <link rel="stylesheet" href="update-30.css?v=30">
   <link rel="stylesheet" href="update-31.css?v=31">
   <link rel="stylesheet" href="update-32.css?v=32">
-  <link rel="stylesheet" href="blockverse.css?v=32-account-admin">
+  <link rel="stylesheet" href="blockverse.css?v=32-community-1">
   <style>.avatar-page-actions{display:flex;align-items:center;gap:10px}.open-skin-maker{border:1px solid #8069f36e;border-radius:10px;background:#7557ff20;color:#c9c0ff;padding:11px 14px;text-decoration:none;font:700 8px "Chakra Petch";letter-spacing:.7px}@media(max-width:680px){.avatar-page-actions{width:100%}.open-skin-maker{flex:1;text-align:center}}</style>
 </head>
 <body>
   <section class="maintenance-screen" id="maintenanceScreen" aria-label="BlockVerse update in progress">
     <div class="maintenance-grid"></div>
     <div class="maintenance-card">
-      <div class="maintenance-logo"><span class="brand-cube">B</span><b>BLOCKVERSE <em>2.0</em></b></div>
+      <div class="maintenance-logo"><span class="brand-cube">B</span><b>BLOCKVERSE</b></div>
       <div class="maintenance-tools" aria-hidden="true"><span>◆</span><i>⚙</i><b>◆</b></div>
       <p class="eyebrow">UPDATE IN PROGRESS</p>
       <h1>We’ll be right back.</h1>
@@ -47,7 +47,7 @@
     <div class="account-orbit orbit-one"></div><div class="account-orbit orbit-two"></div>
     <div class="account-blocks" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
     <div class="account-intro">
-      <div class="account-brand"><span class="brand-cube">B</span><b>BLOCKVERSE <em>2.0</em></b></div>
+      <div class="account-brand"><span class="brand-cube">B</span><b>BLOCKVERSE</b></div>
       <span class="account-kicker">A WHOLE NEW BLOCK WORLD</span>
       <h1>Your universe<br>starts <strong>here.</strong></h1>
       <p>Create, explore, and build your way through worlds made for players like you.</p>
@@ -71,8 +71,10 @@
       </div>
       <form class="auth-form" id="createAccountForm">
         <label for="createUsername">Choose a player name</label>
-        <div class="username-field"><span>♙</span><input id="createUsername" maxlength="16" minlength="3" autocomplete="username" placeholder="3–16 characters" required></div>
-        <small>Letters, numbers, and underscores only.</small>
+        <div class="username-field"><span>♙</span><input id="createUsername" autocapitalize="none" spellcheck="false" maxlength="16" minlength="3" autocomplete="username" placeholder="3–16 characters" required></div>
+        <small>Usernames are unique, even with different capitalization.</small>
+        <label for="createPassword">Choose a password</label><div class="username-field"><input id="createPassword" type="password" minlength="10" maxlength="128" autocomplete="new-password" placeholder="At least 10 characters" required></div>
+        <label id="bvLegacyWrap" hidden>Bring a saved profile to this account <select id="bvLegacy"><option value="">Start fresh</option></select></label>
         <div class="age-verification">
           <div class="age-heading"><span aria-hidden="true">✓</span><div><b>Age verification</b><small>Your birthday is checked, but is not shown publicly.</small></div></div>
           <label for="createBirthdate">Date of birth</label>
@@ -83,7 +85,8 @@
       </form>
       <form class="auth-form hidden" id="signInForm">
         <label for="signInUsername">Player name</label>
-        <div class="username-field"><span>♙</span><input id="signInUsername" maxlength="16" autocomplete="username" placeholder="Enter your player name" required></div>
+        <div class="username-field"><span>♙</span><input id="signInUsername" autocapitalize="none" spellcheck="false" maxlength="16" autocomplete="username" placeholder="Enter your player name" required></div>
+        <label for="signInPassword">Password</label><div class="username-field"><input id="signInPassword" type="password" minlength="10" maxlength="128" autocomplete="current-password" required></div>
         <small id="savedAccountHint">Sign in to a profile saved on this device.</small>
         <div class="age-verification hidden" id="signInAgeVerification">
           <div class="age-heading"><span aria-hidden="true">✓</span><div><b>One-time age verification</b><small>This saved account was created before age checks were added.</small></div></div>
@@ -97,7 +100,7 @@
       <button class="switch-account-button" id="welcomeSwitchAccountButton" type="button">SWITCH ACCOUNT</button>
       <div class="account-divider"><span>or</span></div>
       <button class="guest-button" id="continueGuest" type="button"><span>◎</span><div><b>Continue as guest</b><small>Progress will not be saved</small></div><strong>→</strong></button>
-      <p class="local-note">🔒 Profiles stay safely on this device.</p>
+      <p class="local-note">🔒 Passwords, friends and creator purchases work across devices. Worlds and offline game progress stay on this device.</p>
     </div>
   </section>
 
@@ -114,7 +117,7 @@
       </label>
       <div class="top-actions">
         <button class="icon-btn" id="soundToggle" aria-label="Toggle sounds" title="Sounds"><span>♪</span></button>
-        <div class="coin-pill"><span class="coin">R</span><b id="walletCoins">240</b></div>
+        <div class="coin-pill"><span class="coin">B</span><b id="walletCoins">240</b></div>
         <button class="profile-chip" data-view="avatar">
           <span class="mini-avatar" id="miniAvatar"><i></i></span>
           <span><b id="profileName">Player</b><small>Level <em id="profileLevel">1</em></small></span>
@@ -136,7 +139,7 @@
         <span class="daily-icon">✦</span>
         <div><b>Daily streak</b><small id="streakText">Day 1 of 7 — welcome!</small></div>
         <div class="streak-dots" aria-label="Day 1 of 7"><i class="earned"></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
-        <button id="claimDaily">Claim +25 R</button>
+        <button id="claimDaily">Claim +25 B</button>
       </div>
       <button class="nav-item settings-btn" id="settingsBtn"><span>⚙</span><b>Settings</b></button>
     </aside>
@@ -174,7 +177,7 @@
 
       <section class="view" id="platformView">
         <div class="page-heading platform-heading">
-          <div><p class="eyebrow">ONLINE PLATFORM</p><h2>BlockVerse Platform Guide</h2><p>A huge hub for games, creation tools, social worlds, Robux systems, safety ideas, future upgrades, offline play, and the full All Systems Lab.</p></div>
+          <div><p class="eyebrow">ONLINE PLATFORM</p><h2>BlockVerse Platform Guide</h2><p>A huge hub for games, creation tools, social worlds, Box Money systems, safety ideas, future upgrades, offline play, and the full All Systems Lab.</p></div>
           <span class="update-version">UPDATE 27</span>
         </div>
         <section class="platform-hero" aria-label="BlockVerse platform overview">
@@ -184,19 +187,19 @@
             <p>BlockVerse now has a full platform guide that explains what is ready in the game and what bigger platform features belong on the roadmap.</p>
             <div class="platform-pills"><span>Game hub</span><span>Creation tools</span><span>Virtual hangouts</span><span>Phone + iPad + computer</span><span>User-made worlds</span></div>
           </div>
-          <div class="platform-stack" aria-hidden="true"><i></i><i></i><i></i><b>R</b></div>
+          <div class="platform-stack" aria-hidden="true"><i></i><i></i><i></i><b>B</b></div>
         </section>
         <div class="platform-status-grid">
-          <article><span>READY IN BLOCKVERSE</span><b>World creator, published games, friends, pets, Robux shop, platform expansion, Brainrot bases, and mouse-look 3D.</b></article>
+          <article><span>READY IN BLOCKVERSE</span><b>World creator, published games, friends, pets, Box Money shop, platform expansion, Brainrot bases, and mouse-look 3D.</b></article>
           <article><span>ROADMAP IDEAS</span><b>Studio tools, scripting, marketplace systems, moderation, discovery, cloud saves, and real server features.</b></article>
         </div>
         <div class="platform-grid">
           <article class="platform-card"><span>01</span><h3>Core Platform</h3><ul><li>Online platform: a huge hub for games.</li><li>Game creation tools for building worlds.</li><li>Virtual places to talk and hang out.</li><li>Cross-platform play for phones, iPad, and computer.</li><li>User-generated community content.</li></ul></article>
           <article class="platform-card"><span>02</span><h3>Creation Tools</h3><ul><li>BlockVerse Studio-style building tools.</li><li>Lua/Luau-style coding ideas for game logic.</li><li>Shared asset library for models, audio, and scripts.</li><li>Team Create roadmap for real-time collaboration.</li><li>Cloud hosting and multiplayer networking as future upgrades.</li></ul></article>
-          <article class="platform-card"><span>03</span><h3>Robux Economy</h3><ul><li>Robux is the central in-game currency.</li><li>Kidtopia Money can buy pretend Robux in BlockVerse.</li><li>Avatar shop and creator marketplace ideas.</li><li>Game passes, VIP perks, paid access, and repeatable products.</li><li>Real-money cash-out would require a real approved service.</li></ul></article>
+          <article class="platform-card"><span>03</span><h3>Box Money Economy</h3><ul><li>Box Money is the central in-game currency.</li><li>Kidtopia Money can buy pretend Box Money in BlockVerse.</li><li>Avatar shop and creator marketplace ideas.</li><li>Game passes, VIP perks, paid access, and repeatable products.</li><li>Real-money cash-out would require a real approved service.</li></ul></article>
           <article class="platform-card"><span>04</span><h3>Popular Genres</h3><ul><li>Tycoon games for growing a base or business.</li><li>Simulator games where repeated actions make you stronger.</li><li>Roleplay towns, schools, homes, and hangouts.</li><li>Survival games against monsters or nature.</li><li>Obstacle courses, also called obbies.</li></ul></article>
           <article class="platform-card"><span>05</span><h3>Safety & Moderation</h3><ul><li>Text filters for bad words and private information.</li><li>Parental controls for chat, spending, and account locks.</li><li>Age guidelines for experiences.</li><li>Report tools for abuse, scams, and stolen content.</li><li>Privacy controls for teen accounts.</li></ul></article>
-          <article class="platform-card"><span>06</span><h3>History Notes</h3><ul><li>2004: DynaBlocks-style block platform ideas begin.</li><li>2006: Roblox officially launches.</li><li>2017: Robux trading grows larger.</li><li>2021: Roblox becomes a public company.</li><li>2023-present: expansion to PlayStation and VR devices.</li></ul></article>
+          <article class="platform-card"><span>06</span><h3>History Notes</h3><ul><li>2004: DynaBlocks-style block platform ideas begin.</li><li>2006: Roblox officially launches.</li><li>2017: Box Money trading grows larger.</li><li>2021: Roblox becomes a public company.</li><li>2023-present: expansion to PlayStation and VR devices.</li></ul></article>
           <article class="platform-card"><span>07</span><h3>Famous Game Types</h3><ul><li>Pet roleplay like Adopt Me!-style experiences.</li><li>Anime combat adventure like Blox Fruits-style games.</li><li>Town roleplay like Brookhaven RP-style worlds.</li><li>Live music concerts and interactive events.</li><li>Limited drops and collectible avatar items.</li></ul></article>
           <article class="platform-card"><span>08</span><h3>Advanced Workflow</h3><ul><li>Rojo-style syncing with external code editors.</li><li>Git version control for creator teams.</li><li>Package manager ideas for shared code libraries.</li><li>Continuous integration for testing and deployment.</li><li>Centralized patch notes for creator updates.</li></ul></article>
           <article class="platform-card"><span>09</span><h3>Advanced Game Systems</h3><ul><li>DataStore-style saving and backups.</li><li>Memory management for mobile performance.</li><li>External web requests for analytics or live data.</li><li>Messaging between different game servers.</li><li>Performance overlays for ping, memory, and packet loss.</li></ul></article>
@@ -235,11 +238,11 @@
       </section>
 
       <section class="view" id="avatarView">
-        <div class="page-heading"><div><p class="eyebrow">MAKE IT YOURS</p><h2>Avatar Studio</h2><p>Mix colors here, or launch the separate app for full skin creation.</p></div><div class="avatar-page-actions"><a class="open-skin-maker" href="../BlockVerse Skin Maker/index.html">✦ OPEN SKIN MAKER</a><div class="coin-pill big"><span class="coin">R</span><b id="avatarCoins">240</b></div></div></div>
-        <div class="avatar-studio">
+        <div class="page-heading"><div><p class="eyebrow">MAKE IT YOURS</p><h2>Avatar Studio</h2><p>Mix avatar colors, make a custom skin, or design an item for the Creator Market.</p></div><div class="avatar-page-actions"><button type="button" class="open-skin-maker" onclick="document.querySelector('.skin-lab-heading').scrollIntoView({block:'start'})">OPEN SKIN MAKER</button><div class="coin-pill big"><span class="coin">B</span><b id="avatarCoins">240</b></div></div></div>
+        <div class="bv-strip"><div><p class="eyebrow">PLAYER-MADE APPAREL</p><h3>Creator Market</h3><p>Design hats and outfits, shop other players’ creations, or wear a purchase.</p></div><button type="button" data-bv="open">Open Creator Market</button></div><div class="avatar-studio">
           <div class="avatar-stage">
             <div class="stage-glow"></div>
-            <div class="studio-avatar" id="studioAvatar"><div class="a-head"><i></i><i></i><b></b></div><div class="a-hair"></div><div class="a-body"><span>R</span></div><div class="a-arm left"></div><div class="a-arm right"></div><div class="a-leg left"></div><div class="a-leg right"></div></div>
+            <div class="studio-avatar" id="studioAvatar"><div class="a-head"><i></i><i></i><b></b></div><div class="a-hair"></div><div class="a-body"><span>B</span></div><div class="a-arm left"></div><div class="a-arm right"></div><div class="a-leg left"></div><div class="a-leg right"></div></div>
             <div class="turntable"></div>
             <p>Drag to spin • Your style is saved to your profile</p>
           </div>
@@ -261,12 +264,12 @@
       </section>
 
       <section class="view embedded-skin-lab" id="skinLabEmbeddedView">
-        <div class="page-heading skin-lab-heading"><div><p class="eyebrow">SKIN LAB 2.0</p><h2>Build your custom skin</h2><p>Design every layer, save your creations, and publish one to your BlockVerse profile.</p></div><span class="skin-cloud-status"><i></i> READY TO CREATE</span></div>
+        <div class="page-heading skin-lab-heading"><div><p class="eyebrow">SKIN LAB</p><h2>Build your custom skin</h2><p>Design every layer, save your creations, and publish one to your BlockVerse profile.</p></div><span class="skin-cloud-status"><i></i> READY TO CREATE</span></div>
         <div class="avatar-studio skin-lab">
           <div class="avatar-stage skin-preview-stage" id="skinPreviewStage">
             <div class="preview-topline"><span>LIVE PREVIEW</span><button id="resetSkinDraft" type="button">RESET</button></div>
             <div class="stage-glow"></div>
-            <div class="studio-avatar" id="skinStudioAvatar" data-outfit="classic" data-face="smile"><div class="a-head"><i></i><i></i><b></b></div><div class="a-hair"></div><div class="a-body"><span class="shirt-mark">R</span></div><div class="a-arm left"></div><div class="a-arm right"></div><div class="a-leg left"></div><div class="a-leg right"></div></div>
+            <div class="studio-avatar" id="skinStudioAvatar" data-outfit="classic" data-face="smile"><div class="a-head"><i></i><i></i><b></b></div><div class="a-hair"></div><div class="a-body"><span class="shirt-mark">B</span></div><div class="a-arm left"></div><div class="a-arm right"></div><div class="a-leg left"></div><div class="a-leg right"></div></div>
             <div class="turntable"></div>
             <div class="preview-angle-tools" aria-label="Preview angle"><button type="button" data-preview-turn="-45" aria-label="Turn left">↶</button><span>DRAG TO SPIN</span><button type="button" data-preview-turn="45" aria-label="Turn right">↷</button></div>
           </div>
@@ -292,7 +295,7 @@
             <div class="skin-tool-panel" data-skin-panel="outfits">
               <p class="tool-label">CHOOSE A SHIRT STYLE</p>
               <div class="skin-choice-grid" id="skinOutfitStyles">
-                <button class="active" type="button" data-outfit="classic"><span class="outfit-icon classic">R</span><b>Classic</b><small>Clean logo tee</small></button>
+                <button class="active" type="button" data-outfit="classic"><span class="outfit-icon classic">B</span><b>Classic</b><small>Clean logo tee</small></button>
                 <button type="button" data-outfit="stripe"><span class="outfit-icon stripe"></span><b>Stripe</b><small>Bold center line</small></button>
                 <button type="button" data-outfit="hoodie"><span class="outfit-icon hoodie"></span><b>Hoodie</b><small>Cozy drawstrings</small></button>
                 <button type="button" data-outfit="cyber"><span class="outfit-icon cyber"></span><b>Cyber</b><small>Glowing circuit</small></button>
@@ -304,7 +307,7 @@
               <p class="tool-label">HAIR STYLE</p>
               <div class="style-grid" id="skinHairStyles"><button class="active" type="button" data-hair="spikes"><span class="hair-preview spikes"></span><b>Spikes</b><small>Free</small></button><button type="button" data-hair="cap"><span class="hair-preview cap">◰</span><b>Cap</b><small>Free</small></button><button type="button" data-hair="none"><span class="hair-preview none">—</span><b>None</b><small>Free</small></button></div>
             </div>
-            <div class="skin-publish-card"><div><span>DESTINATION</span><b><i class="brand-cube tiny">R</i> BlockVerse profile</b><small>Your design stays on this device.</small></div><button class="save-look" id="publishSkin" type="button">UPLOAD TO BLOCKVERSE</button></div>
+            <div class="skin-publish-card"><div><span>DESTINATION</span><b><i class="brand-cube tiny">B</i> BlockVerse profile</b><small>Your design stays on this device.</small></div><button class="save-look" id="publishSkin" type="button">UPLOAD TO BLOCKVERSE</button></div>
             <div class="skin-file-actions"><button id="exportSkin" type="button">⇩ EXPORT .ROBOXSKIN</button><button id="downloadSkinPng" type="button">▧ PNG</button><button id="importSkin" type="button">⇧ IMPORT</button><input id="skinFileInput" type="file" accept=".roboxskin,.json,application/json" hidden></div>
             <p class="skin-message" id="skinMessage" aria-live="polite"></p>
           </div>
@@ -313,8 +316,8 @@
       </section>
 
       <section class="view" id="friendsView">
-        <div class="page-heading"><div><p class="eyebrow">BETTER TOGETHER</p><h2>Friends</h2><p id="friendSummary">You have no friends yet. Find some players and start a crew!</p></div><div class="friend-page-actions"><button class="play-together-main" id="playTogetherBtn">☹ PLAY TOGETHER</button><button class="add-friend" id="addFriendBtn">＋ Add friend</button></div></div>
-        <div class="friend-list" id="friendList">
+        <div class="page-heading"><div><p class="eyebrow">BETTER TOGETHER</p><h2>Friends</h2><p id="friendSummary">You have no friends yet. Find some players and start a crew!</p></div><div class="friend-page-actions"><button class="play-together-main" id="playTogetherBtn">PLAY TOGETHER</button><button class="add-friend" id="addFriendBtn">＋ Add friend</button></div></div>
+        <div class="bv-strip"><div><p class="eyebrow">PLAYER DIRECTORY</p><h3>Find a player</h3><p>Search a username to see their worlds, follow them or send a friend request.</p></div><form id="bvSearch"><label for="bvQuery">Username</label> <input id="bvQuery" maxlength="16" placeholder="Start typing a name" required> <button>Search players</button></form><div id="bvResults" aria-live="polite"></div><div id="bvPlayer" aria-live="polite"></div></div><div class="bv-strip"><h3>Friend requests</h3><button type="button" data-bv="refresh">Refresh requests</button><div id="bvRequests"></div><p role="status" id="bvFriendMessage"></p></div><div class="friend-list" id="friendList">
           <div class="friends-empty">
             <div class="empty-crew-icon"><span>♙</span><span>♙</span><span>♙</span></div>
             <p class="eyebrow">YOUR CREW AWAITS</p>
@@ -325,13 +328,13 @@
       </section>
 
       <section class="view" id="petsView">
-        <div class="page-heading"><div><p class="eyebrow">YOUR LITTLE CREW</p><h2>Pet Shop</h2><p>Get a pet with BlockVerse coins, equip it, and bring it into every world.</p></div><div class="pet-page-actions"><button class="design-pet-button" id="openPetDesigner">✦ DESIGN A PET — R 1,000</button><div class="coin-pill big"><span class="coin">R</span><b id="petCoins">100</b></div></div></div>
+        <div class="page-heading"><div><p class="eyebrow">YOUR LITTLE CREW</p><h2>Pet Shop</h2><p>Get a pet with BlockVerse coins, equip it, and bring it into every world.</p></div><div class="pet-page-actions"><button class="design-pet-button" id="openPetDesigner">✦ DESIGN A PET — B 1,000</button><div class="coin-pill big"><span class="coin">B</span><b id="petCoins">100</b></div></div></div>
         <div class="pet-grid" id="petGrid"></div>
         <section class="shop-maker-section" aria-labelledby="shopMakerTitle">
-          <div class="shop-maker-head"><div><p class="eyebrow">CREATOR SHOP</p><h3 id="shopMakerTitle">Make things for the shop</h3><p>Create an item, set its Robux price, then it appears inside the in-game shop.</p></div><span id="shopItemCount">0 shop items</span></div>
+          <div class="shop-maker-head"><div><p class="eyebrow">CREATOR SHOP</p><h3 id="shopMakerTitle">Make things for the shop</h3><p>Create an item, set its Box Money price, then it appears inside the in-game shop.</p></div><span id="shopItemCount">0 shop items</span></div>
           <form class="shop-item-maker" id="shopItemForm">
             <label for="shopItemName"><span>ITEM NAME</span><input id="shopItemName" maxlength="18" placeholder="Rainbow Sword" required></label>
-            <label for="shopItemPrice"><span>ROBUX PRICE</span><input id="shopItemPrice" type="number" inputmode="numeric" min="1" step="1" value="100" required></label>
+            <label for="shopItemPrice"><span>BOX MONEY PRICE</span><input id="shopItemPrice" type="number" inputmode="numeric" min="1" step="1" value="100" required></label>
             <label for="shopItemType"><span>ITEM TYPE</span><select id="shopItemType"><option value="sword">Sword</option><option value="hat">Hat</option><option value="trail">Trail</option><option value="trophy">Trophy</option></select></label>
             <label for="shopItemColor"><span>COLOR</span><input id="shopItemColor" type="color" value="#ff7ab6"></label>
             <label class="wide" for="shopItemDescription"><span>DESCRIPTION</span><textarea id="shopItemDescription" maxlength="80" placeholder="What does your item do?"></textarea></label>
@@ -343,15 +346,15 @@
       </section>
 
       <section class="view" id="petDesignView">
-        <div class="page-heading"><div><p class="eyebrow">ONE OF A KIND</p><h2>Pet Designer</h2><p>Create a custom companion for R 1,000 Robux.</p></div><button class="back-to-pets" id="backToPets">← BACK TO PETS</button></div>
+        <div class="page-heading"><div><p class="eyebrow">ONE OF A KIND</p><h2>Pet Designer</h2><p>Create a custom companion for B 1,000 Box Money.</p></div><button class="back-to-pets" id="backToPets">← BACK TO PETS</button></div>
         <div class="pet-designer-layout">
-          <div class="pet-designer-preview"><div class="designer-stage" id="designerStage" style="--pet-color:#ff7a9d;--pet-accent:#55e6ff"><span id="designerPetIcon">🐶</span><b id="designerPetName">MY PET</b></div><div class="designer-price"><span>CREATION PRICE</span><strong><i class="coin">R</i> 1,000</strong><small>Your custom pet is saved only after payment.</small></div></div>
+          <div class="pet-designer-preview"><div class="designer-stage" id="designerStage" style="--pet-color:#ff7a9d;--pet-accent:#55e6ff"><span id="designerPetIcon">🐶</span><b id="designerPetName">MY PET</b></div><div class="designer-price"><span>CREATION PRICE</span><strong><i class="coin">B</i> 1,000</strong><small>Your custom pet is saved only after payment.</small></div></div>
           <form class="pet-designer-form" id="petDesignerForm">
             <label for="customPetName">PET NAME</label><input id="customPetName" class="designer-input" maxlength="18" placeholder="Name your pet" required>
             <fieldset class="pet-style-picker"><legend>CHOOSE A STYLE</legend><label><input type="radio" name="customPetType" value="pup" checked><span>🐶</span><b>Pup</b></label><label><input type="radio" name="customPetType" value="cat"><span>🐱</span><b>Kitty</b></label><label><input type="radio" name="customPetType" value="bot"><span>🤖</span><b>Bot</b></label><label><input type="radio" name="customPetType" value="dragon"><span>🐉</span><b>Dragon</b></label></fieldset>
             <div class="pet-color-pickers"><label>BODY COLOR<input type="color" id="customPetColor" value="#ff7a9d"></label><label>ACCENT COLOR<input type="color" id="customPetAccent" value="#55e6ff"></label></div>
-            <div class="designer-balance"><span>YOUR ROBUX</span><strong><i class="coin">R</i> <b id="designerCoins">100</b></strong></div>
-            <button class="create-custom-pet" type="submit">CREATE & EQUIP FOR R 1,000</button><p class="designer-message" id="designerMessage" aria-live="polite"></p>
+            <div class="designer-balance"><span>YOUR BOX MONEY</span><strong><i class="coin">B</i> <b id="designerCoins">100</b></strong></div>
+            <button class="create-custom-pet" type="submit">CREATE & EQUIP FOR B 1,000</button><p class="designer-message" id="designerMessage" aria-live="polite"></p>
           </form>
         </div>
       </section>
@@ -371,15 +374,15 @@
             <button data-update-index="8"><span>19</span><b>Shop Item Maker</b><small>Create things to sell in the shop.</small></button>
             <button data-update-index="9"><span>18</span><b>iPad Shop Button</b><small>Touch players get a SHOP button in-game.</small></button>
             <button data-update-index="10"><span>17</span><b>Promo Codes</b><small>Use code 2017 for 100% off.</small></button>
-            <button data-update-index="11"><span>16</span><b>Infinite Custom Amounts</b><small>Exact deposits and no custom Robux cap.</small></button>
+            <button data-update-index="11"><span>16</span><b>Infinite Custom Amounts</b><small>Exact deposits and no custom Box Money cap.</small></button>
             <button data-update-index="12"><span>15</span><b>Pro One Banking</b><small>Connect Kidtopia Money to the banking website.</small></button>
-            <button data-update-index="13"><span>14</span><b>Robux Machines</b><small>Place machines and buy Robux with Kidtopia Money.</small></button>
+            <button data-update-index="13"><span>14</span><b>Box Money Machines</b><small>Place machines and buy Box Money with Kidtopia Money.</small></button>
             <button data-update-index="14"><span>13</span><b>Renamed to BlockVerse</b><small>The app name is now just BlockVerse.</small></button>
             <button data-update-index="15"><span>12</span><b>Multiplayer Setup Needed</b><small>Real players need an online server.</small></button>
-            <button data-update-index="16"><span>11</span><b>Robux Store</b><small>Buy in-game Robux bundles.</small></button>
+            <button data-update-index="16"><span>11</span><b>Box Money Store</b><small>Buy in-game Box Money bundles.</small></button>
             <button data-update-index="17"><span>10</span><b>Standalone Skin Maker</b><small>Create skins in a separate app, then upload them.</small></button>
-            <button data-update-index="18"><span>9</span><b>Pet Designer</b><small>Make a custom pet for R 1,000.</small></button>
-            <button data-update-index="19"><span>8</span><b>Pets & Robux Shop</b><small>Buy pets and bring one into every world.</small></button>
+            <button data-update-index="18"><span>9</span><b>Pet Designer</b><small>Make a custom pet for B 1,000.</small></button>
+            <button data-update-index="19"><span>8</span><b>Pets & Box Money Shop</b><small>Buy pets and bring one into every world.</small></button>
             <button data-update-index="20"><span>7</span><b>Stay Current & Download</b><small>Reload missing features or download BlockVerse.</small></button>
             <button data-update-index="21"><span>6</span><b>Control Switcher</b><small>Choose Auto, Keyboard, or Touch.</small></button>
             <button data-update-index="22"><span>5</span><b>Multiple Accounts</b><small>Switch between saved player profiles.</small></button>
@@ -391,7 +394,7 @@
           <article class="update-detail" id="updateDetail">
             <p class="eyebrow" id="updateKicker">UPDATE 27 • LATEST</p>
             <h3 id="updateTitle">All Systems Lab</h3>
-            <p id="updateSummary">The Platform page now includes an interactive lab for every system you asked for, from game creation and Robux economy to safety, discovery, engine upgrades, social audio, commerce, and data tools.</p>
+            <p id="updateSummary">The Platform page now includes an interactive lab for every system you asked for, from game creation and Box Money economy to safety, discovery, engine upgrades, social audio, commerce, and data tools.</p>
             <ul id="updateFeatures"><li>Filter every requested feature by Core, Creator, Economy, Safety, Engine, Discovery, Social, Commerce, Data, and History</li><li>Click any system to boot its simulator and see whether it is ready, simulated, or roadmap</li><li>Includes the full pasted list without pretending external real-money or biometric systems are already connected</li></ul>
             <div class="update-navigation"><button id="previousUpdate" disabled>← PREVIOUS</button><span id="updatePosition">1 / 27</span><button id="nextUpdate">NEXT →</button></div>
           </article>
@@ -408,13 +411,13 @@
       <button class="square-btn game-controls-button" id="gameControlsButton" aria-label="Change controls" title="Change controls">⌨</button>
       <button class="square-btn game-shop-button" id="gameShopButton" aria-label="Open pet shop" title="Pet Shop (E)">♥</button>
       <div class="world-name"><span id="worldIcon">◇</span><div><b id="worldName">NO WORLD LOADED</b><small id="serverName">Your world library is empty</small></div></div>
-      <div class="game-stats"><div><span class="coin">R</span><b id="gameCoins">240</b></div><div class="xp-stat"><span>XP</span><b id="xpText">320 / 500</b></div></div>
+      <div class="game-stats"><div><span class="coin">B</span><b id="gameCoins">240</b></div><div class="xp-stat"><span>XP</span><b id="xpText">320 / 500</b></div></div>
     </div>
     <div class="quest-card" id="questCard"><span class="quest-symbol">✦</span><div><small>CURRENT QUEST</small><b id="questTitle">Welcome to Blockhaven</b><p id="questText">Collect 5 BlockVerse coins</p><div class="quest-progress"><i id="questProgress"></i></div></div><strong id="questCount">0/5</strong></div>
     <div class="brainrot-card" id="brainrotCard" hidden><span>BR</span><div><small>BRAINROT BASE</small><b id="brainrotScore">0 stored</b><p id="brainrotStatus">Grab a brainrot and bring it to your base.</p></div></div>
     <div class="controls-help"><span><kbd>WASD</kbd> MOVE</span><span><kbd>MOUSE</kbd> LOOK</span><span><kbd>SPACE</kbd> JUMP</span><span><kbd>B</kbd> BUILD</span><span><kbd>E</kbd> SHOP / MACHINE</span><span><kbd>F</kbd> TALK</span></div>
-    <div class="build-toolbar" id="buildToolbar"><small>BUILD MODE</small><button class="active" data-block="1"><span class="block grass"></span>Grass</button><button data-block="2"><span class="block stone"></span>Stone</button><button data-block="3"><span class="block glow"></span>Glow</button><button data-block="4"><span class="block machine">R</span>Robux Machine</button><button data-block="0"><span class="block erase">×</span>Erase</button><button class="expand-platform" id="expandPlatform"><span>↗</span>Expand</button><em>Right-click: place • Left-click: wreck • Touch: choose a tool</em></div>
-    <div class="toast" id="toast"><span>✦</span><div><b>Coin collected!</b><small>+5 R</small></div></div>
+    <div class="build-toolbar" id="buildToolbar"><small>BUILD MODE</small><button class="active" data-block="1"><span class="block grass"></span>Grass</button><button data-block="2"><span class="block stone"></span>Stone</button><button data-block="3"><span class="block glow"></span>Glow</button><button data-block="4"><span class="block machine">B</span>Box Money Machine</button><button data-block="0"><span class="block erase">×</span>Erase</button><button class="expand-platform" id="expandPlatform"><span>↗</span>Expand</button><em>Right-click: place • Left-click: wreck • Touch: choose a tool</em></div>
+    <div class="toast" id="toast"><span>✦</span><div><b>Coin collected!</b><small>+5 B</small></div></div>
     <div class="interact-prompt" id="interactPrompt"><kbd>F</kbd><span>Talk to Nova</span></div>
     <div class="crosshair">＋</div>
     <div class="mobile-controls">
@@ -432,7 +435,7 @@
   <div class="modal game-shop-modal" id="gameShopModal" role="dialog" aria-modal="true" aria-labelledby="gameShopTitle">
     <div class="modal-card game-shop-card">
       <button class="modal-close" id="closeGameShop" aria-label="Close pet shop">×</button>
-      <div class="game-shop-heading"><div><p class="eyebrow">IN-GAME SHOP</p><h2 id="gameShopTitle">Pets and creator items</h2><p>Spend in-game Robux on pets and things made by players.</p></div><div class="coin-pill big"><span class="coin">R</span><b id="gamePetCoins">100</b></div></div>
+      <div class="game-shop-heading"><div><p class="eyebrow">IN-GAME SHOP</p><h2 id="gameShopTitle">Pets and creator items</h2><p>Spend in-game Box Money on pets and things made by players.</p></div><div class="coin-pill big"><span class="coin">B</span><b id="gamePetCoins">100</b></div></div>
       <div class="pet-grid game-pet-grid" id="gamePetGrid"></div>
       <div class="game-shop-section"><div><p class="eyebrow">CREATOR ITEMS</p><h3>Things made for the shop</h3></div><div class="shop-item-grid" id="gameShopItemGrid"></div><p class="game-shop-item-message" id="gameShopItemMessage" aria-live="polite"></p></div>
     </div>
@@ -440,8 +443,8 @@
 
   <div class="modal robux-machine-modal" id="robuxMachineModal" role="dialog" aria-modal="true" aria-labelledby="robuxMachineTitle">
     <div class="modal-card robux-machine-card">
-      <button class="modal-close" id="closeRobuxMachine" aria-label="Close Robux machine">×</button>
-      <div class="game-shop-heading"><div><p class="eyebrow">ROBUX MACHINE</p><h2 id="robuxMachineTitle">Buy world stuff</h2><p>Spend Robux here on boosts and items for the world you are playing.</p></div><div class="coin-pill big"><span class="coin">R</span><b id="machineCoins">100</b></div></div>
+      <button class="modal-close" id="closeRobuxMachine" aria-label="Close Box Money machine">×</button>
+      <div class="game-shop-heading"><div><p class="eyebrow">BOX MONEY MACHINE</p><h2 id="robuxMachineTitle">Buy world stuff</h2><p>Spend Box Money here on boosts and items for the world you are playing.</p></div><div class="coin-pill big"><span class="coin">B</span><b id="machineCoins">100</b></div></div>
       <div class="machine-shop-grid" id="machineShopGrid"></div>
       <p class="machine-shop-message" id="machineShopMessage" aria-live="polite"></p>
     </div>
@@ -454,7 +457,7 @@
       <p class="controls-modal-copy">Switch control styles now or before entering a world. Your choice is saved on this device.</p>
       <div class="control-mode-list" id="controlModeList">
         <button data-control-mode="auto"><span>◎</span><div><b>Automatic</b><small>Keyboard on computers, touch on phones and tablets.</small></div><em>RECOMMENDED</em></button>
-        <button data-control-mode="keyboard"><span>⌨</span><div><b>Keyboard & Mouse</b><small>WASD, Space, B, E for Shop or Robux Machines, F to Talk, and mouse building.</small></div><em>DESKTOP</em></button>
+        <button data-control-mode="keyboard"><span>⌨</span><div><b>Keyboard & Mouse</b><small>WASD, Space, B, E for Shop or Box Money Machines, F to Talk, and mouse building.</small></div><em>DESKTOP</em></button>
         <button data-control-mode="touch"><span>◇</span><div><b>Touch Controls</b><small>On-screen movement, Jump, Build, and Talk buttons.</small></div><em>MOBILE</em></button>
       </div>
       <p class="control-current" id="controlCurrent" aria-live="polite"></p>
@@ -479,11 +482,11 @@
   <dialog id="deleteAccountDialog" aria-labelledby="deleteAccountTitle">
     <form id="deleteAccountForm">
       <p class="eyebrow">REMOVE LOCAL PROFILE</p><h2 id="deleteAccountTitle">Delete account?</h2>
-      <p>This removes <strong id="deleteAccountName"></strong> and its saved BlockVerse worlds, friends, pets, and rewards from this browser. This cannot be undone.</p>
+      <p>This removes <strong id="deleteAccountName"></strong> and its saved BlockVerse worlds, friends, pets, and rewards from this browser. For a password account, this also closes the online account, removes its friendships and revokes admin access. This cannot be undone.</p>
       <p>This account’s linked admin access will be removed online before deletion. Internet is required for that step. Published worlds, shared Studio projects, and your banking wallet are not deleted. Export any worlds you want to keep first.</p>
       <label for="deleteAccountConfirm">Type the exact player name to confirm</label>
       <input id="deleteAccountConfirm" autocomplete="off" required>
-      <p id="deleteAccountError" role="alert"></p>
+      <label id="bvDeletePassWrap">Confirm your password <input id="bvDeletePass" type="password" autocomplete="current-password" maxlength="128"></label><p id="deleteAccountError" role="alert"></p>
       <div class="delete-account-actions"><button type="button" id="cancelDeleteAccount">KEEP ACCOUNT</button><button type="submit" id="confirmDeleteAccount" disabled>DELETE ACCOUNT</button></div>
     </form>
   </dialog>
@@ -581,8 +584,13 @@
   </div>
 
   <footer class="blockverse-credits">BlockVerse by <strong>MrAwesomePro1</strong>. <a href="creator-rules.html">Creator credit &amp; merchandise rules</a></footer>
-  <script src="config.js?v=32-account-admin"></script>
-  <script src="admin-accounts.js?v=32-account-admin"></script>
-  <script src="game.js?v=32-account-admin"></script>
+  <dialog id="bvMarket" class="bv-market" aria-labelledby="bvMarketTitle"><div class="bv-market-head"><div><p class="eyebrow">BLOCKVERSE · CREATOR MARKET</p><h2 id="bvMarketTitle">Hats &amp; outfits</h2></div><button type="button" data-bv="close">Close</button></div>
+<div class="bv-strip"><div><strong id="bvBalance">Sign in to shop</strong><p>Your online wallet starts with 100 Box Money. Every sale pays you the full price. Spend these earnings in the market or in game shops. Guest play money stays on this device.</p></div><button type="button" id="bvDaily" data-bv="daily">Claim 25 Box Money</button></div>
+<p role="status" id="bvMessage"></p><details open><summary>Design and sell</summary><form id="bvDesigner"><div id="bvPreview"></div><div class="bv-fields"><label>Item type<select id="bvKind"><option value="hat">Hat</option><option value="outfit">Outfit</option></select></label><label>Style<select id="bvStyle"></select></label><label>Base color<input type="color" id="bvColor" value="#8260ff"></label><label>Accent color<input type="color" id="bvAccent" value="#59ddcb"></label><label>Name<input required maxlength="40" id="bvTitle" placeholder="Moonlight cap"></label><label>Box Money price<input required type="number" id="bvPrice" value="10" min="1" max="1000000" step="1"></label></div><button>Publish design</button></form></details>
+<h3>For sale</h3><div id="bvListings" class="bv-cards"></div><div class="bv-pager"><button id="bvPrev" data-bv="prev">Previous</button><button id="bvNext" data-bv="next">Next</button></div><h3>My wardrobe</h3><div id="bvWardrobe" class="bv-cards"></div></dialog>
+  <script src="community.js?v=32-community-1"></script>
+  <script src="config.js?v=32-community-1"></script>
+  <script src="admin-accounts.js?v=32-community-1"></script>
+  <script src="game.js?v=32-community-1"></script>
 </body>
 </html>
