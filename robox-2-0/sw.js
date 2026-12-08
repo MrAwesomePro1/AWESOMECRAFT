@@ -1,4 +1,4 @@
-const ROBOX_CACHE = (self.BV_SHARED_BASE?'blockverse-clean-':'robox-offline-')+'v32-follower-award';
+const ROBOX_CACHE = (self.BV_SHARED_BASE?'blockverse-clean-':'robox-offline-')+'v32-profile-display';
 const ROBOX_CORE_ASSETS = [
   './',
   './index.html',
@@ -14,7 +14,7 @@ const ROBOX_CORE_ASSETS = [
   './creator-rules.html',
   './admin-accounts.js?v=32-community-1',
   './game.js?v=32-community-1',
-  './community.js?v=32-follower-award',
+  './community.js?v=32-profile-display',
   './version.json',
   './manifest.webmanifest',
   './assets/robox-main-screen.png',
