@@ -8,3 +8,20 @@
 #bvPlayer,#bvResults{width:100%}#bvPlayer:not(:empty){background:#10182a;border-radius:10px;padding:14px}#bvPlayer h4{margin:12px 0 4px}#bvResults button{margin:3px}#bvQuery{background:#101626;color:white;padding:9px;border:1px solid #697298;border-radius:6px;max-width:100%}.bv-badge{color:#a3f5ff;background:#344979;border-radius:50%;padding:0 .3em}
 #studioAvatar .a-hair.cap{background:var(--hair-color);border-bottom:4px solid var(--hat-trim)}#studioAvatar .a-hair.spikes{background-color:var(--hair-color)}
 .bv-market-head{position:sticky;top:-16px;background:#11172b;z-index:1;padding:8px 0}.bv-market-head h2{line-height:1.2}.bv-market form input,.bv-market form select{font-size:16px}
+.account-scrollport {
+  position: fixed;
+  inset: 0;
+  z-index: 900;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+}
+.account-scrollport.hidden { display: none; }
+/* Let the layout grow with the form; clip only its decorative background. */
+.account-scrollport > .account-screen {
+  position: relative;
+  inset: auto;
+  z-index: auto;
+  min-height: 100%;
+  overflow: hidden;
+}

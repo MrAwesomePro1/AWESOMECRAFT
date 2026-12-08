@@ -20,7 +20,7 @@
   <link rel="stylesheet" href="update-30.css?v=30">
   <link rel="stylesheet" href="update-31.css?v=31">
   <link rel="stylesheet" href="update-32.css?v=32">
-  <link rel="stylesheet" href="blockverse.css?v=32-community-1">
+  <link rel="stylesheet" href="blockverse.css?v=32-auth-scroll">
   <style>.avatar-page-actions{display:flex;align-items:center;gap:10px}.open-skin-maker{border:1px solid #8069f36e;border-radius:10px;background:#7557ff20;color:#c9c0ff;padding:11px 14px;text-decoration:none;font:700 8px "Chakra Petch";letter-spacing:.7px}@media(max-width:680px){.avatar-page-actions{width:100%}.open-skin-maker{flex:1;text-align:center}}</style>
 </head>
 <body>
@@ -45,7 +45,8 @@
     <span>↻</span><div><b>A newer BlockVerse update is ready</b><small>Reload the latest version to restore every feature.</small></div><button id="reloadLatestButton">RELOAD LATEST</button>
   </div>
 
-  <section class="account-screen" id="accountScreen" aria-label="Welcome to BlockVerse">
+  <section class="account-scrollport" id="accountScreen" aria-label="Welcome to BlockVerse" tabindex="0">
+    <div class="account-screen">
     <div class="account-orbit orbit-one"></div><div class="account-orbit orbit-two"></div>
     <div class="account-blocks" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
     <div class="account-intro">
@@ -103,6 +104,7 @@
       <div class="account-divider"><span>or</span></div>
       <button class="guest-button" id="continueGuest" type="button"><span>◎</span><div><b>Continue as guest</b><small>Progress will not be saved</small></div><strong>→</strong></button>
       <p class="local-note">🔒 Passwords, friends and creator purchases work across devices. Worlds and offline game progress stay on this device.</p>
+    </div>
     </div>
   </section>
 
