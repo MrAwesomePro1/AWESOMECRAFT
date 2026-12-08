@@ -239,7 +239,7 @@
   const requestedProOneBankingWallet = pageParams.get('bankWallet');
   const maintenancePreview = pageParams.get('maintenance') === '1';
   if (appConfig.maintenance || maintenancePreview) {
-    $('#maintenanceMessage').textContent = appConfig.maintenanceMessage || "Robox is temporarily unavailable while we're making an update. Please check back soon.";
+    $('#maintenanceMessage').textContent = appConfig.maintenanceMessage || "BlockVerse is temporarily unavailable while we're making an update. Please check back soon.";
     $('#maintenanceScreen').classList.add('show');
   }
   const worldThemes = {
@@ -257,7 +257,7 @@
   const robuxBundles = [
     { amount:250, name:'Starter Stack', note:'Enough for a pet or a boost toward your designer pet.' },
     { amount:1000, name:'Designer Pack', note:'Perfect for making one custom pet right away.' },
-    { amount:5000, name:'Mega Builder Vault', note:'Stock up for pets, designs, and future Robox items.' }
+    { amount:5000, name:'Mega Builder Vault', note:'Stock up for pets, designs, and future BlockVerse items.' }
   ];
   const shopItemTypeIcons = { sword:'⚔️', hat:'🎩', trail:'✨', trophy:'🏆' };
   const kidtopiaRobuxRate = 10;
@@ -271,7 +271,7 @@
     { id:'speed-burst', name:'Speed Burst', price:75, kind:'boost', effect:'speed', duration:90, description:'Move faster in this world for 90 seconds.' },
     { id:'jump-boots', name:'Jump Boots', price:120, kind:'boost', effect:'jump', duration:90, description:'Jump higher in this world for 90 seconds.' },
     { id:'coin-magnet', name:'Coin Magnet', price:150, kind:'boost', effect:'magnet', duration:90, description:'Pull nearby Robux coins to you for 90 seconds.' },
-    { id:'builder-spark', name:'Builder Spark', price:200, kind:'item', description:'A saved machine item for your Robox profile.' }
+    { id:'builder-spark', name:'Builder Spark', price:200, kind:'item', description:'A saved machine item for your BlockVerse profile.' }
   ];
 
   const defaultProfile = (name = 'Guest_Player') => ({
@@ -329,6 +329,7 @@
   let profile = defaultProfile();
   let sessionMode = 'signed-out';
   let skinDraft = null;
+  const adminAccounts=window.createRoboxAdminAccounts({api:realtimeApi,getSession:()=>({profile,mode:sessionMode}),readAccounts,readSavedAccount,saveProfile:()=>saveProfile(),onMessage:message=>{const el=$('#shopAdminMessage');if(el)el.textContent=message;}});
 
   function readProOneBanking() {
     try {
@@ -344,7 +345,7 @@
     return `robox:${name}`;
   }
   function makeBankTransaction(change, note, balance) {
-    return { id:`txn-${Date.now()}-${Math.random().toString(16).slice(2)}`, app:'Robox', change, note, balance, at:new Date().toISOString() };
+    return { id:`txn-${Date.now()}-${Math.random().toString(16).slice(2)}`, app:'BlockVerse', change, note, balance, at:new Date().toISOString() };
   }
   function proOneBankingUrl() {
     const url = new URL(appConfig.proOneBankingUrl || 'https://mrawesomepro1.github.io/AWESOMECRAFT/pro-one-banking/');
@@ -360,7 +361,7 @@
     profile.kidtopiaMoney = Number(wallet.balance);
     return true;
   }
-  function syncProfileToProOneBanking(note = 'Robox balance synced') {
+  function syncProfileToProOneBanking(note = 'BlockVerse balance synced') {
     if (!profile.proOneBankingConnected) return;
     const bank = readProOneBanking();
     const id = profile.proOneBankingId || proOneBankingId();
@@ -372,7 +373,7 @@
       id,
       owner: profile.name || 'Guest_Player',
       currency: 'Kidtopia Money',
-      connectedApps: [...new Set([...(previous?.connectedApps || []), 'Robox'])],
+      connectedApps: [...new Set([...(previous?.connectedApps || []), 'BlockVerse'])],
       balance: nextBalance,
       updatedAt: new Date().toISOString(),
       transactions: [
@@ -400,13 +401,13 @@
     profile.proOneBankingId = id;
     const existing = readProOneBanking().wallets?.[id];
     if (existing && Number.isFinite(Number(existing.balance))) profile.kidtopiaMoney = Number(existing.balance);
-    saveProfile(existing ? 'Robox reconnected to Pro One Banking' : 'Robox connected to Pro One Banking');
+    saveProfile(existing ? 'BlockVerse reconnected to Pro One Banking' : 'BlockVerse connected to Pro One Banking');
     renderRobuxStore();
     showToast('Pro One Banking connected', 'Kidtopia Money now syncs to the website');
     if (openWebsite) window.open(proOneBankingUrl(), '_blank', 'noopener');
   }
 
-  const saveProfile = (bankNote = 'Robox balance synced') => {
+  const saveProfile = (bankNote = 'BlockVerse balance synced') => {
     if (profile.proOneBankingConnected) syncProfileToProOneBanking(bankNote);
     if (sessionMode === 'account') {
       rememberAccount({ username: profile.name, profile });
@@ -496,6 +497,7 @@
     syncSkinLab();
   }
   function enterSession(nextProfile, mode) {
+    adminAccounts.sessionChanged();
     profile = Object.assign(defaultProfile(nextProfile.name), nextProfile);
     let receivedSkin = null;
     if (!Array.isArray(profile.friends)) profile.friends = [];
@@ -615,14 +617,14 @@
   $$('[data-view]').forEach(button => button.addEventListener('click', () => switchView(button.dataset.view)));
 
   const updateNotes = [
-    { version:'UPDATE 32 • LATEST', badge:'UPDATE 32', title:'Shop Admin Access', summary:'Find the Admin Panel at the top of the Robux shop.', features:['Open the admin panel directly from the top of the shop','Type a one-time activation code instead of using an invite link','Three approved admin places, each protected by a private one-time code'] },
+    { version:'UPDATE 32 • LATEST', badge:'UPDATE 32', title:'BlockVerse & Account Admins', summary:'Welcome to BlockVerse. Admin access stays with its approved account.', features:['Open the admin panel directly from the top of the shop','Type a one-time activation code instead of using an invite link','Admin access belongs to one account and is revoked when that account is deleted; unused codes never expire'] },
     { version:'UPDATE 31', badge:'UPDATE 31', title:'Account Management', summary:'Remove unwanted local accounts with a player-name confirmation, while preserving your other saved profiles.', features:['Delete accounts from Switch Account after typing the exact player name','Clear explanation of which local saves are removed and which online worlds remain','Updated online room handling and offline app files'] },
     { version:'UPDATE 30', badge:'UPDATE 30', title:'Accounts & World Editing', summary:'Switch saved accounts from Home, Settings, or the welcome screen, and reopen any world you own to keep building.', features:['The account chooser opens even when browser storage is full, with clear messages if a switch cannot be saved','Edit World reopens Studio creations in Studio and older worlds in Build mode without losing machines or brainrots','Refreshed offline files so the latest account controls load together'] },
-    { version:'UPDATE 29', badge:'UPDATE 29', title:'Build Together', summary:'Invite people to help build a shared Robox Studio world across devices, and add creator and contributor credits.', features:['Build together with one-use editor or viewer invitations and owner-managed permissions','Different-object edits merge; overlapping edits are preserved as local conflict copies','Created by and contributor credits travel with world files; Create World was removed from the main Robox screen'] },
-    { version:'UPDATE 28', badge:'UPDATE 28', title:'Robox Studio', summary:'Build on the separate Robox Studio website with a real 3D editor and a library of food, animals, NPCs, scenery, and parts.', features:['Place, move, resize, recolor, duplicate, and delete objects; undo and redo edits','Make custom assets from selected parts; add wandering, following, collecting, and dialogue behaviors','Test with your avatar, save projects, export world files, and send Studio worlds back to Robox'] },
+    { version:'UPDATE 29', badge:'UPDATE 29', title:'Build Together', summary:'Invite people to help build a shared BlockVerse Studio world across devices, and add creator and contributor credits.', features:['Build together with one-use editor or viewer invitations and owner-managed permissions','Different-object edits merge; overlapping edits are preserved as local conflict copies','Created by and contributor credits travel with world files; Create World was removed from the main BlockVerse screen'] },
+    { version:'UPDATE 28', badge:'UPDATE 28', title:'BlockVerse Studio', summary:'Build on the separate BlockVerse Studio website with a real 3D editor and a library of food, animals, NPCs, scenery, and parts.', features:['Place, move, resize, recolor, duplicate, and delete objects; undo and redo edits','Make custom assets from selected parts; add wandering, following, collecting, and dialogue behaviors','Test with your avatar, save projects, export world files, and send Studio worlds back to BlockVerse'] },
     { version:'UPDATE 27', badge:'UPDATE 27', title:'All Systems Lab', summary:'The Platform page now includes an interactive lab for every system you asked for, from game creation and Robux economy to safety, discovery, engine upgrades, social audio, commerce, and data tools.', features:['Filter every requested feature by Core, Creator, Economy, Safety, Engine, Discovery, Social, Commerce, Data, and History','Click any system to boot its simulator and see whether it is ready, simulated, or roadmap','Includes the full pasted list without pretending external real-money or biometric systems are already connected'] },
-    { version:'UPDATE 26', badge:'UPDATE 26', title:'Offline App', summary:'Robox now caches the app shell, core files, main image, world templates, and download package so it can reopen after the first online visit.', features:['New web app manifest for installing or saving Robox','Service worker caches the main game, styles, scripts, image, templates, and ZIP','Offline reload support after opening the public link once while online'] },
-    { version:'UPDATE 25', badge:'UPDATE 25', title:'Platform Guide', summary:'Robox now has a Platform page for the game hub, creator tools, Robux economy, safety, genres, history notes, and future roadmap ideas.', features:['New Platform button on the sidebar and home screen','Core features, creator tools, popular genres, safety, and economy sections','Roadmap cards for engine, discovery, marketplace, audio, identity, and trust upgrades'] },
+    { version:'UPDATE 26', badge:'UPDATE 26', title:'Offline App', summary:'BlockVerse now caches the app shell, core files, main image, world templates, and download package so it can reopen after the first online visit.', features:['New web app manifest for installing or saving BlockVerse','Service worker caches the main game, styles, scripts, image, templates, and ZIP','Offline reload support after opening the public link once while online'] },
+    { version:'UPDATE 25', badge:'UPDATE 25', title:'Platform Guide', summary:'BlockVerse now has a Platform page for the game hub, creator tools, Robux economy, safety, genres, history notes, and future roadmap ideas.', features:['New Platform button on the sidebar and home screen','Core features, creator tools, popular genres, safety, and economy sections','Roadmap cards for engine, discovery, marketplace, audio, identity, and trust upgrades'] },
     { version:'UPDATE 24', badge:'UPDATE 24', title:'Mouse Look', summary:'3D Brainrot worlds now let you move the mouse to look around while you play.', features:['Click the 3D game to lock mouse look','Move the mouse to look left, right, up, and down','WASD movement follows the camera direction in 3D Brainrot worlds'] },
     { version:'UPDATE 23', badge:'UPDATE 23', title:'3D Brainrot Obby', summary:'Brainrot worlds now use a behind-the-player 3D obby camera, and platforms can grow without the old 32 × 32 stop.', features:['Brainrot base games look like forward-running 3D platform worlds','WASD moves like an obby: forward, back, left, and right','Expand keeps growing your creator platform with no fixed max size'] },
     { version:'UPDATE 22', badge:'UPDATE 22', title:'Brainrot Bases', summary:'Brainrot worlds now have a real base game: grab brainrots, carry them home, and score rewards.', features:['Brainrot worlds automatically turn on base-game mode','Glowing brainrots spawn in the world for players to collect','Bring a brainrot to YOUR BASE to store it and earn Robux'] },
@@ -631,16 +633,16 @@
     { version:'UPDATE 19', badge:'UPDATE 19', title:'Shop Item Maker', summary:'Players can now make custom things and put them inside the in-game shop.', features:['Create custom shop items from the Pets page','Choose item type, color, description, and Robux price','Created items appear in the in-game shop for players to buy'] },
     { version:'UPDATE 18', badge:'UPDATE 18', title:'iPad Shop Button', summary:'iPad and iPhone players now have a big touch button to open the in-game shop.', features:['New SHOP button beside BUILD and TALK on touch controls','The button opens the pet shop without needing a keyboard','Works when iPad/iPhone controls are selected'] },
     { version:'UPDATE 17', badge:'UPDATE 17', title:'Promo Codes', summary:'Robux Store now has promo codes, and code 2017 gives 100% off.', features:['New promo-code box inside the Robux Store','Code 2017 makes Robux purchases cost K 0','Bundle and custom prices update when the code is active'] },
-    { version:'UPDATE 16', badge:'UPDATE 16', title:'Infinite Custom Amounts', summary:'Bank deposits now add the exact amount, and custom Robux has no cap.', features:['Pro One Banking deposits use the exact typed amount','Custom Robux amount no longer stops at 100,000','Pro One Banking opens Robox Update 16'] },
+    { version:'UPDATE 16', badge:'UPDATE 16', title:'Infinite Custom Amounts', summary:'Bank deposits now add the exact amount, and custom Robux has no cap.', features:['Pro One Banking deposits use the exact typed amount','Custom Robux amount no longer stops at 100,000','Pro One Banking opens BlockVerse Update 16'] },
     { version:'UPDATE 15', badge:'UPDATE 15', title:'Pro One Banking', summary:'Connect Kidtopia Money to the Pro One Banking website.', features:['Robux Store has Connect Bank and Open Website buttons','Kidtopia Money syncs with the Pro One Banking website wallet','Robux purchases create banking transactions'] },
     { version:'UPDATE 14', badge:'UPDATE 14', title:'Robux Machines', summary:'Place Robux Machines in worlds and buy Robux with Kidtopia Money.', features:['Build mode has a Robux Machine tool','Machines open a shop for boosts and items','Type any Robux amount and pay with Kidtopia Money'] },
-    { version:'UPDATE 13', badge:'UPDATE 13', title:'Renamed to Robox', summary:'The visible app name is now Robox everywhere.', features:['Boot screen and top bar now say Robox','Shared links use the latest version','Awesome Development listing now says Robox'] },
-    { version:'UPDATE 12', badge:'UPDATE 12', title:'Multiplayer Setup Needed', summary:'Robox now shows the truth when real-player multiplayer is not connected yet.', features:['Sad-face multiplayer setup screen','Play Together buttons do not fake real players','Friends can still be saved, managed, and unfriended'] },
-    { version:'UPDATE 11', badge:'UPDATE 11', title:'Robux Store', summary:'Buy in-game Robux bundles for your Robox account without using real money.', features:['New Buy Robux buttons around the app','R 250, R 1,000, and R 5,000 demo bundles','Balances update instantly and save to signed-in accounts'] },
-    { version:'UPDATE 10', badge:'UPDATE 10', title:'Standalone Skin Maker', summary:'Create custom player skins in a separate app, then hand a finished look into Robox.', features:['Separate full-screen skin creator','Saved 12-skin library with one-click upload','Portable .roboxskin and PNG exports'] },
+    { version:'UPDATE 13', badge:'UPDATE 13', title:'Renamed to BlockVerse', summary:'The visible app name is now BlockVerse everywhere.', features:['Boot screen and top bar now say BlockVerse','Shared links use the latest version','Awesome Development listing now says BlockVerse'] },
+    { version:'UPDATE 12', badge:'UPDATE 12', title:'Multiplayer Setup Needed', summary:'BlockVerse now shows the truth when real-player multiplayer is not connected yet.', features:['Sad-face multiplayer setup screen','Play Together buttons do not fake real players','Friends can still be saved, managed, and unfriended'] },
+    { version:'UPDATE 11', badge:'UPDATE 11', title:'Robux Store', summary:'Buy in-game Robux bundles for your BlockVerse account without using real money.', features:['New Buy Robux buttons around the app','R 250, R 1,000, and R 5,000 demo bundles','Balances update instantly and save to signed-in accounts'] },
+    { version:'UPDATE 10', badge:'UPDATE 10', title:'Standalone Skin Maker', summary:'Create custom player skins in a separate app, then hand a finished look into BlockVerse.', features:['Separate full-screen skin creator','Saved 12-skin library with one-click upload','Portable .roboxskin and PNG exports'] },
     { version:'UPDATE 9', badge:'UPDATE 9', title:'Pet Designer', summary:'Design a one-of-a-kind pet with your own name, style, and colors for R 1,000 Robux.', features:['Live custom-pet preview','Choose four styles and two colors','Create and equip for R 1,000'] },
     { version:'UPDATE 8', badge:'UPDATE 8', title:'Pets & Robux Shop', summary:'Unlock pets with in-game Robux and equip a companion that follows you into worlds.', features:['Four pets in the Pet Shop','Pay with saved in-game R currency','Press E in a world to open the shop'] },
-    { version:'UPDATE 7', badge:'UPDATE 7', title:'Stay Current & Download', summary:'Robox can detect an older copy, reload every missing feature, and download an offline package.', features:['Automatic latest-version checks','One-tap Reload Latest recovery','Downloadable offline ZIP package'] },
+    { version:'UPDATE 7', badge:'UPDATE 7', title:'Stay Current & Download', summary:'BlockVerse can detect an older copy, reload every missing feature, and download an offline package.', features:['Automatic latest-version checks','One-tap Reload Latest recovery','Downloadable offline ZIP package'] },
     { version:'UPDATE 6', badge:'UPDATE 6', title:'Control Switcher', summary:'Choose how you play before entering a world or switch controls during a game.', features:['Controls button on the home screen','Switch controls while a game is paused','Save Auto, Keyboard & Mouse, or Touch mode'] },
     { version:'UPDATE 5', badge:'UPDATE 5', title:'Multiple Accounts', summary:'Save several player accounts on one device and switch without losing progress.', features:['Switch accounts from Settings','Keep each profile\'s worlds and friends separate','Migrate existing accounts automatically'] },
     { version:'UPDATE 4', badge:'UPDATE 4', title:'Invites & Permissions', summary:'World owners can invite players by username and decide who gets build access.', features:['Invite exact player usernames','Choose play-only or Can Build','Change permissions or remove invites'] },
@@ -684,14 +686,14 @@
     return items.map(name => ({ category, state, detail, name }));
   }
   const platformSystems = [
-    ...systems('core', 'READY', 'This is already part of Robox on this site.', ['Online platform: a huge hub for games', 'Game creation tools', 'Virtual world hangouts', 'Cross-platform phone, iPad, and computer play', 'User-generated worlds and shop items', 'Social hub with friends and invites', 'Avatar shop and skin maker', 'Popular game genres: Tycoon, Simulator, Roleplay, Survival, and Obby']),
-    ...systems('creator', 'SIM', 'This boots as a Robox creator-system simulator inside the Platform lab.', ['Robox Studio-style creator tools', 'Lua and Luau-style game logic', 'Free engine workspace', 'Asset Library for 3D models, audio tracks, and scripts', 'Team Create collaboration', 'Cloud Hosting plan', 'Rojo Syncing with code editors', 'Git Version Control', 'Wally Package Manager', 'Continuous Integration', 'Custom Engine Extensions', 'External Version Control', 'Centralized Patch Notes Feed']),
-    ...systems('economy', 'SIM', 'This is simulated with Robox-only currency unless it says real service required.', ['Premium Currency: Robux', 'Kidtopia Money to buy pretend Robux', 'Real-Money Value plan', 'Developer Exchange (DevEx)', 'Avatar Marketplace', 'Game Passes', 'Paid Access', 'Developer Products', 'Premium Payouts', 'Ad Portal', 'Higher Developer Revenue Splits', 'Fairer UGC Commission Structures', 'Lower DevEx Exchange Thresholds', 'Dynamic Price Caps for Limiteds', 'Native Multi-Currency Regional Pricing', 'In-Experience Creator-to-Creator Gifting', 'Anti-Monopoly Ad Bidding Protection', 'Streamlined Subscription API', 'Transparent Item Trading Escrows', 'Unified Premium Payout Analytics']),
+    ...systems('core', 'READY', 'This is already part of BlockVerse on this site.', ['Online platform: a huge hub for games', 'Game creation tools', 'Virtual world hangouts', 'Cross-platform phone, iPad, and computer play', 'User-generated worlds and shop items', 'Social hub with friends and invites', 'Avatar shop and skin maker', 'Popular game genres: Tycoon, Simulator, Roleplay, Survival, and Obby']),
+    ...systems('creator', 'SIM', 'This boots as a BlockVerse creator-system simulator inside the Platform lab.', ['BlockVerse Studio-style creator tools', 'Lua and Luau-style game logic', 'Free engine workspace', 'Asset Library for 3D models, audio tracks, and scripts', 'Team Create collaboration', 'Cloud Hosting plan', 'Rojo Syncing with code editors', 'Git Version Control', 'Wally Package Manager', 'Continuous Integration', 'Custom Engine Extensions', 'External Version Control', 'Centralized Patch Notes Feed']),
+    ...systems('economy', 'SIM', 'This is simulated with BlockVerse-only currency unless it says real service required.', ['Premium Currency: Robux', 'Kidtopia Money to buy pretend Robux', 'Real-Money Value plan', 'Developer Exchange (DevEx)', 'Avatar Marketplace', 'Game Passes', 'Paid Access', 'Developer Products', 'Premium Payouts', 'Ad Portal', 'Higher Developer Revenue Splits', 'Fairer UGC Commission Structures', 'Lower DevEx Exchange Thresholds', 'Dynamic Price Caps for Limiteds', 'Native Multi-Currency Regional Pricing', 'In-Experience Creator-to-Creator Gifting', 'Anti-Monopoly Ad Bidding Protection', 'Streamlined Subscription API', 'Transparent Item Trading Escrows', 'Unified Premium Payout Analytics']),
     ...systems('safety', 'SIM', 'These are safety simulator cards. Real enforcement would require a real moderation service.', ['Text Filters', 'Parental Controls', 'Experience Guidelines', 'Report System', 'Server-Side Asset Encryption', 'Biometric Age Verification', 'Context-Aware Text Filtering', 'Granular Privacy Controls for Teens', 'Exploit-Resistant Remote Events', 'Anti-Phishing Catalog Verification', 'Real-Time Voice Toxicity Alerts', 'Hardware-Level Account Bans', 'Secure Off-Platform Data Linking', 'Clear Asset Takedown Reports', 'Lua Sandboxing', 'Rate Limits']),
     ...systems('engine', 'ROADMAP', 'This needs engine/server work beyond a static browser game, so it is saved as a roadmap system.', ['True Physics Standardization and Determinism', 'Server-Authoritative Physics', 'Deterministic Physics Toggles', 'Native Vector Graphics (.svg) Support', 'Full Multi-Threaded Luau Execution', 'Hardware-Accelerated Ray Tracing', 'Decoupled Local Memory Storage', 'Advanced PBR Material Layers', 'Custom Shading Language Access', 'Built-In Volumetric Fog Physics', 'Global Mesh Decimation Tools', 'Polygonal Limits', 'Memory Management', 'Dynamic Client Graphics Scaling', 'Advanced Performance Diagnostic Overlays']),
-    ...systems('discovery', 'SIM', 'This runs as a discovery and search roadmap simulator for Robox.', ['AI-Generated Spam Filter', 'Algorithmic Engagement Transparency', 'A/B Testing Frameworks inside Studio', 'Niche Genre Sort Categorization', 'Localized Discovery Sorting', 'Anti-Bot Traffic Detection', 'Hidden Gem Promotional Grants', 'Dead-Game De-indexing Pipeline', 'Customizable Search Filters', 'Community Review Score Overhaul']),
+    ...systems('discovery', 'SIM', 'This runs as a discovery and search roadmap simulator for BlockVerse.', ['AI-Generated Spam Filter', 'Algorithmic Engagement Transparency', 'A/B Testing Frameworks inside Studio', 'Niche Genre Sort Categorization', 'Localized Discovery Sorting', 'Anti-Bot Traffic Detection', 'Hidden Gem Promotional Grants', 'Dead-Game De-indexing Pipeline', 'Customizable Search Filters', 'Community Review Score Overhaul']),
     ...systems('social', 'SIM', 'This is represented as social, identity, audio, and VR simulator cards.', ['Roblox Connect-style avatar calls', 'Facial Animation', 'Spatial Audio', 'Platform Expansion to PlayStation and VR', 'Adaptive Voice Filters', 'Universal Avatar Identity', 'On-Device Face Capture', 'Procedural Sound Design', 'Native Master Audio Mixer', 'Universal Key-Binding Re-mapping', 'Standardized Interactive Tutorials', 'Platform-Wide Offline Sandbox Mode', 'Cross-Game Inventory Interoperability', 'Custom Avatar Outfit Presets Folder', 'Integrated LFG System']),
-    ...systems('commerce', 'ROADMAP', 'This requires real payments, brands, shipping, ads, and legal review, so Robox keeps it as a roadmap card.', ['Virtual Storefronts', 'Limited Edition Drops', 'Immersive Ads', 'Music Concerts', 'Immersive Shopping Hubs', 'Dynamic Brand Integrations', 'Dynamic Pricing Models', 'Retail physical merchandise shipping']),
+    ...systems('commerce', 'ROADMAP', 'This requires real payments, brands, shipping, ads, and legal review, so BlockVerse keeps it as a roadmap card.', ['Virtual Storefronts', 'Limited Edition Drops', 'Immersive Ads', 'Music Concerts', 'Immersive Shopping Hubs', 'Dynamic Brand Integrations', 'Dynamic Pricing Models', 'Retail physical merchandise shipping']),
     ...systems('data', 'SIM', 'This is a data-system simulator. Real cloud saves require connected backend infrastructure.', ['DataStore Backups', 'HttpService', 'MessagingService', 'Server hosting infrastructure', 'Multiplayer networking backend', 'Real-world data fetchers', 'Custom game analytics logging']),
     ...systems('history', 'READY', 'These are reference notes shown inside the Platform guide.', ['2004 DynaBlocks history note', '2006 Roblox launch note', '2017 Robux trade growth note', '2021 public company note', '2023-present PlayStation and VR expansion note', 'Adopt Me!-style pet roleplay note', 'Blox Fruits-style combat adventure note', 'Brookhaven RP-style town roleplay note'])
   ];
@@ -722,7 +724,7 @@
     const item = platformSystems[index];
     if (!item) return;
     const consoleBox = $('#platformConsole');
-    const result = item.state === 'READY' ? 'Ready in Robox now.' : item.state === 'SIM' ? 'Simulator booted in the Platform Lab.' : 'Roadmap card saved. This needs real external infrastructure.';
+    const result = item.state === 'READY' ? 'Ready in BlockVerse now.' : item.state === 'SIM' ? 'Simulator booted in the Platform Lab.' : 'Roadmap card saved. This needs real external infrastructure.';
     if (consoleBox) consoleBox.textContent = `${item.name}: ${result} ${item.detail}`;
     showToast(platformStateText(item.state), item.name);
   }
@@ -741,14 +743,14 @@
     window.addEventListener('load', () => {
       navigator.serviceWorker.register('./sw.js').then(() => navigator.serviceWorker.ready).then(() => {
         navigator.storage?.persist?.().catch(() => {});
-        const flag = 'robox-offline-ready-v32-admin3';
+        const flag = 'robox-offline-ready-v32-account-admin';
         if (!localStorage.getItem(flag)) {
           localStorage.setItem(flag, 'yes');
-          showToast('Offline ready', 'Robox can reopen after this first online visit');
+          showToast('Offline ready', 'BlockVerse can reopen after this first online visit');
         }
       }).catch(() => {});
     });
-    window.addEventListener('offline', () => showToast('Offline mode', 'Using saved Robox files'));
+    window.addEventListener('offline', () => showToast('Offline mode', 'Using saved BlockVerse files'));
   }
   registerOfflineApp();
 
@@ -763,7 +765,7 @@
       latestAppVersion = Number(latest.version) || currentAppVersion;
       const needsUpdate = latestAppVersion > currentAppVersion;
       $('#updateBanner').classList.toggle('show', needsUpdate);
-      if (manual) showToast(needsUpdate ? 'New update found!' : 'Robox is up to date', needsUpdate ? `Update ${latestAppVersion} is ready to reload` : `You have Update ${currentAppVersion}`);
+      if (manual) showToast(needsUpdate ? 'New update found!' : 'BlockVerse is up to date', needsUpdate ? `Update ${latestAppVersion} is ready to reload` : `You have Update ${currentAppVersion}`);
       return needsUpdate;
     } catch (_) {
       if (manual) showToast('Could not check updates', 'Check your internet connection and try again');
@@ -825,14 +827,14 @@
     const gameShopCoins = $('#gamePetCoins')?.closest('.coin-pill');
     if (gameShopCoins && !$('#gameRobuxButton')) gameShopCoins.insertAdjacentElement('beforebegin', makeRobuxButton('gameRobuxButton', 'mini-robux-button game-robux-button', 'BUY ROBUX'));
     if (!$('#robuxStoreModal')) {
-      document.body.insertAdjacentHTML('beforeend', `<div class="modal robux-store-modal" id="robuxStoreModal" role="dialog" aria-modal="true" aria-labelledby="robuxStoreTitle"><div class="modal-card robux-store-card"><button class="modal-close" id="closeRobuxStore" aria-label="Close Robux store">×</button><div class="robux-store-hero"><div><p class="eyebrow">KIDTOPIA EXCHANGE</p><h2 id="robuxStoreTitle">Buy Robux</h2><p>Use Kidtopia Money to buy pretend Robux for this Robox profile.</p></div><div class="robux-wallet-stack"><div class="robux-balance-card"><span>YOUR ROBUX</span><strong><i class="coin">R</i> <b id="storeCoins">100</b></strong></div><div class="kidtopia-balance-card"><span>KIDTOPIA MONEY</span><strong>K <b id="storeKidtopiaMoney">5,000</b></strong></div></div></div><div class="robux-bundle-grid" id="robuxBundleGrid"></div><form class="custom-robux-form" id="customRobuxForm"><label for="customRobuxAmount"><span>CUSTOM ROBUX AMOUNT</span><input id="customRobuxAmount" type="number" inputmode="numeric" min="1" step="1" value="100" placeholder="Infinite custom amount"></label><button type="submit">BUY CUSTOM</button><small id="customRobuxCost">No max — costs K 10 Kidtopia Money</small></form><form class="promo-code-form" id="robuxPromoForm"><label for="robuxPromoCode"><span>PROMO CODE</span><input id="robuxPromoCode" autocomplete="off" inputmode="text" maxlength="20" placeholder="Try 2017"></label><button type="submit">APPLY</button><small id="robuxPromoStatus">Enter code 2017 for 100% off.</small></form><p class="robux-safe-note"><b>Robox-only store:</b> these are pretend in-game purchases. No real money, payment cards, or Roblox account is used. Kidtopia Money is pretend game money too.</p><p class="robux-store-message" id="robuxStoreMessage" aria-live="polite"></p></div></div>`);
+      document.body.insertAdjacentHTML('beforeend', `<div class="modal robux-store-modal" id="robuxStoreModal" role="dialog" aria-modal="true" aria-labelledby="robuxStoreTitle"><div class="modal-card robux-store-card"><button class="modal-close" id="closeRobuxStore" aria-label="Close Robux store">×</button><div class="robux-store-hero"><div><p class="eyebrow">KIDTOPIA EXCHANGE</p><h2 id="robuxStoreTitle">Buy Robux</h2><p>Use Kidtopia Money to buy pretend Robux for this BlockVerse profile.</p></div><div class="robux-wallet-stack"><div class="robux-balance-card"><span>YOUR ROBUX</span><strong><i class="coin">R</i> <b id="storeCoins">100</b></strong></div><div class="kidtopia-balance-card"><span>KIDTOPIA MONEY</span><strong>K <b id="storeKidtopiaMoney">5,000</b></strong></div></div></div><div class="robux-bundle-grid" id="robuxBundleGrid"></div><form class="custom-robux-form" id="customRobuxForm"><label for="customRobuxAmount"><span>CUSTOM ROBUX AMOUNT</span><input id="customRobuxAmount" type="number" inputmode="numeric" min="1" step="1" value="100" placeholder="Infinite custom amount"></label><button type="submit">BUY CUSTOM</button><small id="customRobuxCost">No max — costs K 10 Kidtopia Money</small></form><form class="promo-code-form" id="robuxPromoForm"><label for="robuxPromoCode"><span>PROMO CODE</span><input id="robuxPromoCode" autocomplete="off" inputmode="text" maxlength="20" placeholder="Try 2017"></label><button type="submit">APPLY</button><small id="robuxPromoStatus">Enter code 2017 for 100% off.</small></form><p class="robux-safe-note"><b>BlockVerse-only store:</b> these are pretend in-game purchases. No real money, payment cards, or Roblox account is used. Kidtopia Money is pretend game money too.</p><p class="robux-store-message" id="robuxStoreMessage" aria-live="polite"></p></div></div>`);
     }
     const storeCard = $('#robuxStoreModal .robux-store-card');
     if (storeCard && !$('#shopAdminAccess')) {
       const section = document.createElement('section');
       section.id = 'shopAdminAccess';
       section.className = 'shop-admin-access';
-      section.innerHTML = `<div class="shop-admin-heading"><div><strong>Admin Panel</strong><p>For the three approved admins.</p></div><button type="button" id="openShopAdmin">OPEN ADMIN PANEL</button></div><details><summary>Activate this browser</summary><form id="shopAdminActivation"><label for="shopAdminCode">One-time activation code</label><div class="shop-admin-code-row"><input id="shopAdminCode" type="password" autocomplete="off" spellcheck="false" autocapitalize="none" maxlength="160" required placeholder="Enter your activation code"><button type="submit">CONTINUE</button></div><p>Only an unused activation code can approve this browser. A player name or promo code does not grant admin access.</p><p id="shopAdminMessage" role="alert"></p></form></details>`;
+      section.innerHTML = `<div class="shop-admin-heading"><div><strong>Admin Panel</strong><p>For the three approved admin accounts.</p></div><button type="button" id="openShopAdmin">OPEN ADMIN PANEL</button></div><details><summary>Activate this account</summary><form id="shopAdminActivation"><label for="shopAdminCode">One-time activation code</label><div class="shop-admin-code-row"><input id="shopAdminCode" type="password" autocomplete="off" spellcheck="false" autocapitalize="none" maxlength="160" required placeholder="Enter your activation code"><button type="submit">CONTINUE</button></div><p>Unused codes never expire and can be used once. Admin access stays with the account that activates it, not other accounts on this browser.</p><p id="shopAdminMessage" role="alert"></p></form></details>`;
       storeCard.querySelector('.robux-store-hero').before(section);
     }
     if (storeCard && !$('#proOneBankingCard')) {
@@ -872,7 +874,7 @@
     const code = normalizePromoCode(value);
     if (code === String.fromCharCode(48,54,50,49)) {
       $('#robuxPromoCode').value = '';
-      location.href = new URL('/admin', realtimeApi).href;
+      openAdminPanel();
       return;
     }
     const promo = robuxPromoCodes[code];
@@ -926,10 +928,7 @@
   }
   injectRobuxStoreUI();
   function openAdminPanel(activation = '') {
-    if (!realtimeApi) { $('#shopAdminMessage').textContent = 'Admin tools need the online server.'; return; }
-    const target = new URL('/admin', realtimeApi);
-    if (activation) target.hash = `activate=${encodeURIComponent(activation)}`;
-    location.href = target.href;
+    adminAccounts.open(activation);
   }
   $('#openShopAdmin').addEventListener('click', () => openAdminPanel());
   $('#shopAdminActivation').addEventListener('submit', event => {
@@ -1169,7 +1168,7 @@
     if (skin.outfit === 'stripe') rounded(305, 255, 30, 185, 0, skin.accent);
     if (skin.outfit === 'hoodie') { ctx.strokeStyle = skin.accent; ctx.lineWidth = 10; ctx.beginPath(); ctx.arc(320, 270, 65, 0, Math.PI); ctx.stroke(); }
     if (skin.outfit === 'cyber') { ctx.strokeStyle = skin.accent; ctx.lineWidth = 9; ctx.beginPath(); ctx.moveTo(260,340); ctx.lineTo(300,340); ctx.lineTo(320,300); ctx.lineTo(345,380); ctx.lineTo(385,380); ctx.stroke(); }
-    ctx.fillStyle = '#fff'; ctx.textAlign = 'left'; ctx.font = '700 18px sans-serif'; ctx.fillText('ROBOX • SKIN LAB', 35, 45); ctx.font = '800 29px sans-serif'; ctx.fillText(skin.name, 35, 605);
+    ctx.fillStyle = '#fff'; ctx.textAlign = 'left'; ctx.font = '700 18px sans-serif'; ctx.fillText('BLOCKVERSE • SKIN LAB', 35, 45); ctx.font = '800 29px sans-serif'; ctx.fillText(skin.name, 35, 605);
     return canvas;
   }
 
@@ -1207,8 +1206,8 @@
     const record = { ...cleanSkin(skinDraft), id: existing?.id || `skin-${Date.now()}`, updatedAt: new Date().toISOString() };
     profile.customSkins = [record, ...profile.customSkins.filter(item => item.id !== record.id)].slice(0, 12);
     profile.equippedSkin = record.id; applySkinToProfile(record); skinDraft = { ...record }; saveProfile(); syncSkinLab();
-    event.currentTarget.textContent = '✓ UPLOADED & EQUIPPED'; setSkinMessage(`${record.name} is live on your Robox profile.`); showToast('Skin uploaded!', `${record.name} is now equipped`); beep(920, .16);
-    setTimeout(() => { event.currentTarget.textContent = 'UPLOAD TO ROBOX'; }, 1500);
+    event.currentTarget.textContent = '✓ UPLOADED & EQUIPPED'; setSkinMessage(`${record.name} is live on your BlockVerse profile.`); showToast('Skin uploaded!', `${record.name} is now equipped`); beep(920, .16);
+    setTimeout(() => { event.currentTarget.textContent = 'UPLOAD TO BLOCKVERSE'; }, 1500);
   });
 
   $('#exportSkin').addEventListener('click', () => {
@@ -1317,7 +1316,7 @@
     const price = readWholeAmount(item.price);
     const name = String(item.name || '').trim().slice(0, 18);
     if (!name || !price) return null;
-    const owner = String(item.owner || 'Robox Creator').trim().slice(0, 16) || 'Robox Creator';
+    const owner = String(item.owner || 'BlockVerse Creator').trim().slice(0, 16) || 'BlockVerse Creator';
     const color = /^#[0-9a-f]{6}$/i.test(String(item.color || '')) ? item.color : '#ff7ab6';
     return {
       id: String(item.id || `shop-${Date.now()}`),
@@ -1512,10 +1511,10 @@
     try {
       const transfer = JSON.parse(localStorage.getItem(key) || 'null');
       if (!transfer?.package) return;
-      const {cleanWorld} = await import('../robox-studio/model.js?v=29');
+      const {cleanWorld} = await import('../robox-studio/model.js?v=29-blockverse');
       const data = cleanWorld(transfer.package);
       if (profile.name !== playerName || sessionMode !== mode) return;
-      const imported = worldRecordFromFileData({format:'robox-world',world:data}, 'Robox Studio');
+      const imported = worldRecordFromFileData({format:'robox-world',world:data}, 'BlockVerse Studio');
       const existing = mode === 'account' && transfer.owner === playerName ? profile.worlds.find(w => w.id === transfer.sourceId) : null;
       if (existing) Object.assign(existing, imported, {id:existing.id,invites:existing.invites || []});
       else profile.worlds.unshift(imported);
@@ -1548,7 +1547,7 @@
     return {
       format:'robox-world',
       version:1,
-      instructions:'Edit this file, save it as .roboxworld, then import it in Robox to create a world.',
+      instructions:'Edit this file, save it as .roboxworld, then import it in BlockVerse to create a world.',
       world:{
         name:'My File World',
         description:'A world made from a file.',
@@ -1597,7 +1596,7 @@
   }
   function worldRecordFromFileData(data, fileName = 'world file') {
     const source = data?.format === 'robox-world' && data.world ? data.world : data;
-    if (!source || typeof source !== 'object') throw new Error('This is not a Robox world file.');
+    if (!source || typeof source !== 'object') throw new Error('This is not a BlockVerse world file.');
     const name = String(source.name || '').trim().slice(0, 32);
     if (name.length < 3) throw new Error('World files need a name with at least 3 characters.');
     const description = String(source.description || `Imported from ${fileName}`).trim().slice(0, 100);
@@ -1640,7 +1639,7 @@
   }
   function downloadWorldTemplateFile() {
     downloadBlob(new Blob([JSON.stringify(worldFileTemplateData(), null, 2)], { type:'application/json' }), 'robox-world-template.roboxworld');
-    showToast('World file template downloaded', 'Edit it, then import it into Robox');
+    showToast('World file template downloaded', 'Edit it, then import it into BlockVerse');
     beep(780, .12);
   }
   function exportWorldFile(worldId) {
@@ -1658,7 +1657,7 @@
       try {
         let data = JSON.parse(reader.result);
         if (data?.world?.studioMode || data?.studioMode) {
-          const {cleanWorld} = await import('../robox-studio/model.js?v=29');
+          const {cleanWorld} = await import('../robox-studio/model.js?v=29-blockverse');
           data = {format:'robox-world',world:cleanWorld(data)};
         }
         const importedWorld = worldRecordFromFileData(data, file.name || 'world file');
@@ -1730,7 +1729,7 @@
       editButton.dataset.worldEdit = world.id;
       editButton.textContent = 'EDIT WORLD';
       editButton.setAttribute('aria-label', `Edit ${world.name}`);
-      editButton.title = world.studioMode ? 'Open this world in Robox Studio' : 'Open this world with building controls enabled';
+      editButton.title = world.studioMode ? 'Open this world in BlockVerse Studio' : 'Open this world with building controls enabled';
       card.append(editButton);
       if (world.published) {
         const roomButton = document.createElement('button');
@@ -1757,7 +1756,7 @@
     grid.innerHTML = games.map(world => {
       const theme = worldThemes[world.theme] || worldThemes.grass;
       const name = escapeHTML(world.name);
-      const owner = escapeHTML(world.owner || 'Robox Creator');
+      const owner = escapeHTML(world.owner || 'BlockVerse Creator');
       const description = escapeHTML(world.description || 'A player-created game.');
       return `<article class="game-card user-world-card published-game-card" data-title="${name.toLowerCase()} ${owner.toLowerCase()}"><div class="game-art user-world-art ${world.theme || 'grass'}"><span class="world-owner">BY ${owner}</span><span class="world-status live">LIVE</span></div><div class="game-info"><h4>${name}</h4><p>${description}</p><div><span>${theme.icon} ${theme.label}</span><span>◆ ${world.plays || 0} plays</span></div></div><div class="public-room-actions"><button type="button" data-create-room="${world.id}">CREATE ROOM</button><button type="button" data-join-public="${world.id}">JOIN PUBLIC</button></div><div class="public-room-list" data-public-rooms-for="${world.id}"><span>Checking rooms…</span></div><button class="card-play" data-published-world-id="${world.id}" aria-label="Join public game ${name}">▶</button></article>`;
     }).join('');
@@ -2067,6 +2066,7 @@
     }).join('');
   }
   function showAccountScreen(mode = 'signin', username = '') {
+    adminAccounts.sessionChanged();
     if (game.active) leaveGame();
     settingsModal.classList.remove('show');
     accountSwitcherModal.classList.remove('show');
@@ -2161,27 +2161,37 @@
     $('#confirmDeleteAccount').disabled = $('#deleteAccountConfirm').value !== deletingAccount;
   });
   $('#cancelDeleteAccount').addEventListener('click', () => $('#deleteAccountDialog').close());
-  $('#deleteAccountForm').addEventListener('submit', event => {
+  $('#deleteAccountDialog').addEventListener('cancel',event=>{if(deletingAccountBusy)event.preventDefault();});
+  let deletingAccountBusy=false;
+  $('#deleteAccountForm').addEventListener('submit', async event => {
     event.preventDefault();
-    if (!deletingAccount || $('#deleteAccountConfirm').value !== deletingAccount) return;
+    if (deletingAccountBusy || !deletingAccount || $('#deleteAccountConfirm').value !== deletingAccount) return;
     const key = deletingAccount.toLowerCase();
+    const target=readAccounts()[key];if(!target)return;
+    let revoked=false;
+    deletingAccountBusy=true;$('#confirmDeleteAccount').disabled=true;$('#cancelDeleteAccount').disabled=true;
+    try{revoked=await adminAccounts.revokeForDeletion(target);}
+    catch(error){$('#deleteAccountError').textContent=error.message;deletingAccountBusy=false;$('#confirmDeleteAccount').disabled=false;$('#cancelDeleteAccount').disabled=false;return;}
     const snapshots = ['robox-accounts','robox-account','robox-world-library'].map(k => [k, localStorage.getItem(k)]);
     try {
       const accounts = readAccounts(), library = readWorldLibrary();
+      if(accounts[key]?.profile?.adminAccess?.id!==target.profile.adminAccess?.id)throw new Error('Account changed.');
       delete accounts[key]; delete library[key];
       writeAccounts(accounts); writeWorldLibrary(library);
       if (readSavedAccount()?.username?.toLowerCase() === key) localStorage.removeItem('robox-account');
     } catch (_) {
       for (const [k,v] of snapshots) { try { if (localStorage.getItem(k)!==v) { if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v); } } catch (_) {} }
-      $('#deleteAccountError').textContent = 'Could not remove this account. Your other profiles have not been deleted. Try again after reloading.';
+      $('#deleteAccountError').textContent = (revoked?'Admin access was removed online, but the local account could not be deleted. ':'Could not remove this account. ')+'Your other profiles have not been deleted. Try again after reloading.';
+      deletingAccountBusy=false;$('#confirmDeleteAccount').disabled=false;$('#cancelDeleteAccount').disabled=false;
       return;
     }
+    deletingAccountBusy=false;$('#cancelDeleteAccount').disabled=false;
     const removed = deletingAccount;
     deletingAccount = null; $('#deleteAccountDialog').close();
     if (sessionMode === 'account' && profile.name.toLowerCase() === key) showAccountScreen('signin');
     else renderSavedAccounts();
     updateSavedAccountHint();
-    showToast('Local account deleted', `${removed} was removed from this browser.`);
+    showToast('Account deleted', `${removed} was removed from this browser.${revoked?' Its admin access was revoked online.':''}`);
   });
   const worlds = {};
 

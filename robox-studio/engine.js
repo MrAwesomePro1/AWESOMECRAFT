@@ -1,5 +1,5 @@
 import * as THREE from './vendor/three.module.min.js';
-import {person} from './model.js?v=29';
+import {person} from './model.js?v=29-blockverse';
 const rad = Math.PI/180;
 export class StudioScene {
   constructor(host, onPick, onMessage) {

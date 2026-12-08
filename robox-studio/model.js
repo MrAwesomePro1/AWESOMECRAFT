@@ -22,7 +22,7 @@ export function cleanWorld(data) {
   const objects=w.objects.map(o=>({...cleanObject(o),id:/^[a-zA-Z0-9_-]{1,80}$/.test(o.id||'')?o.id:uid()}));
   if(new Set(objects.map(o=>o.id)).size!==objects.length)throw new Error('Object IDs must be unique.');
   if(objects.reduce((n,o)=>n+o.parts.length,0)>6000) throw new Error('This world has too many model parts (maximum 6,000).');
-  return {name:String(w.name || 'Untitled world').slice(0,32), description:String(w.description || 'Made in Robox Studio').slice(0,100),
+  return {name:String(w.name || 'Untitled world').slice(0,32), description:String(w.description || 'Made in BlockVerse Studio').slice(0,100),
     theme:['grass','desert','ice','neon'].includes(w.theme) ? w.theme : 'grass', size:number(w.size,32,12,10000),
     creator:String(w.creator||'').trim().slice(0,48),contributors:String(w.contributors||'').trim().slice(0,240),
     studioMode:true, objects, blocks:[], brainrotMode:false, baseGame:false};

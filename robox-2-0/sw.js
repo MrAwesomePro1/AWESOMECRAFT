@@ -1,4 +1,4 @@
-const ROBOX_CACHE = 'robox-offline-v32-admin3';
+const ROBOX_CACHE = 'robox-offline-v32-account-admin';
 const ROBOX_CORE_ASSETS = [
   './',
   './index.html',
@@ -9,14 +9,17 @@ const ROBOX_CORE_ASSETS = [
   './update-30.css?v=30',
   './update-31.css?v=31',
   './update-32.css?v=32',
-  './config.js?v=32',
-  './game.js?v=32-admin3',
+  './config.js?v=32-account-admin',
+  './blockverse.css?v=32-account-admin',
+  './creator-rules.html',
+  './admin-accounts.js?v=32-account-admin',
+  './game.js?v=32-account-admin',
   './version.json',
   './manifest.webmanifest',
   './assets/robox-main-screen.png',
   './robox-world-template.roboxworld',
   './steal-a-brainrot.roboxworld',
-  '../robox-studio/model.js?v=29'
+  '../robox-studio/model.js?v=29-blockverse'
 ];
 
 self.addEventListener('install', event => {
@@ -33,14 +36,17 @@ self.addEventListener('fetch', event => {
   const url = new URL(request.url);
   if (url.origin !== location.origin) return;
   if (request.mode === 'navigate') {
-    if (!url.pathname.startsWith(new URL('./',self.location.href).pathname)) return;
+    const basePath = new URL('./', self.location.href).pathname;
+    if (!url.pathname.startsWith(basePath)) return;
+    const home = url.pathname === basePath || url.pathname === basePath + 'index.html';
+    const offlineKey = home ? './index.html' : url.pathname;
     event.respondWith(fetch(request).then(response => {
       if (response.ok) {
         const copy = response.clone();
-        caches.open(ROBOX_CACHE).then(cache => cache.put('./index.html', copy));
+        caches.open(ROBOX_CACHE).then(cache => cache.put(offlineKey, copy));
       }
       return response;
-    }).catch(() => caches.match('./index.html').then(response => response || caches.match('./'))));
+    }).catch(() => caches.match(offlineKey).then(response => response || caches.match('./index.html')).then(response => response || caches.match('./'))));
     return;
   }
   event.respondWith(caches.match(request).then(cached => cached || fetch(request).then(response => {

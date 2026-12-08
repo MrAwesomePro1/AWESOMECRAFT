@@ -6,5 +6,5 @@ window.ROBOX_CONFIG = {
   realtimeApi: "https://robox-public-rooms.jburnworth.chatgpt.site/api/rooms",
   proOneBankingUrl: "https://mrawesomepro1.github.io/AWESOMECRAFT/pro-one-banking/",
   maintenance: false,
-  maintenanceMessage: "Robox is temporarily unavailable while we're making an update. Please check back soon."
+  maintenanceMessage: "BlockVerse is temporarily unavailable while we're making an update. Please check back soon."
 };

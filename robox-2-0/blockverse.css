@@ -1,0 +1,6 @@
+.brand>span:last-child{font-size:18px;letter-spacing:-.04em}
+.account-brand b,.maintenance-logo b{font-size:clamp(20px,5vw,28px)}
+.boot-screen h1{font-size:clamp(30px,8vw,56px);letter-spacing:.06em}
+.blockverse-credits{position:relative;padding:20px 24px;margin-left:220px;color:#bbc4df;font:14px/1.7 system-ui,sans-serif;text-align:center;background:#0c1020}
+.blockverse-credits a{color:#c4b8ff;text-decoration:underline;text-underline-offset:3px;margin-left:8px}
+@media(max-width:760px){.blockverse-credits{margin-left:0;padding-bottom:90px}.brand>span:last-child{font-size:15px}}

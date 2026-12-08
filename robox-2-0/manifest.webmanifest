@@ -1,7 +1,7 @@
 {
-  "name": "Robox",
-  "short_name": "Robox",
-  "description": "Create, play, build worlds, explore Robox systems, and open offline after the first visit.",
+  "name": "BlockVerse",
+  "short_name": "BlockVerse",
+  "description": "Create, play, build worlds, explore BlockVerse systems, and open offline after the first visit.",
   "start_url": "./?version=32",
   "scope": "./",
   "display": "standalone",
@@ -15,7 +15,7 @@
       "sizes": "691x419",
       "type": "image/png",
       "form_factor": "wide",
-      "label": "Robox main screen"
+      "label": "BlockVerse main screen"
     }
   ]
 }
