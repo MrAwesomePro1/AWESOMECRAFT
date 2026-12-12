@@ -1,4 +1,4 @@
-const ROBOX_CACHE = (self.BV_SHARED_BASE?'blockverse-clean-':'robox-offline-')+'v32-duel';
+const ROBOX_CACHE = (self.BV_SHARED_BASE?'blockverse-clean-':'robox-offline-')+'v32-social';
 const ROBOX_CORE_ASSETS = [
   './',
   './index.html',
@@ -10,11 +10,12 @@ const ROBOX_CORE_ASSETS = [
   './update-31.css?v=31',
   './update-32.css?v=32',
   './config.js?v=32-community-1',
-  './blockverse.css?v=32-duel',
+  './blockverse.css?v=32-social',
   './creator-rules.html',
   './admin-accounts.js?v=32-community-1',
-  './game.js?v=32-community-1',
-  './community.js?v=32-profile-display',
+  './game.js?v=32-social',
+  './social.js?v=32-social',
+  './community.js?v=32-social',
   './version.json',
   './manifest.webmanifest',
   './assets/robox-main-screen.png',

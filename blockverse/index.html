@@ -20,7 +20,7 @@
   <link rel="stylesheet" href="update-30.css?v=30">
   <link rel="stylesheet" href="update-31.css?v=31">
   <link rel="stylesheet" href="update-32.css?v=32">
-  <link rel="stylesheet" href="blockverse.css?v=32-duel">
+  <link rel="stylesheet" href="blockverse.css?v=32-social">
   <style>.avatar-page-actions{display:flex;align-items:center;gap:10px}.open-skin-maker{border:1px solid #8069f36e;border-radius:10px;background:#7557ff20;color:#c9c0ff;padding:11px 14px;text-decoration:none;font:700 8px "Chakra Petch";letter-spacing:.7px}@media(max-width:680px){.avatar-page-actions{width:100%}.open-skin-maker{flex:1;text-align:center}}</style>
 </head>
 <body>
@@ -157,7 +157,7 @@
             <h2>Welcome back, <span id="welcomeName">Player</span></h2>
             <p>Your world library is empty and ready for whatever comes next.</p>
           </div>
-        <div class="home-quick-actions"><button class="home-account-button" id="homeSwitchAccountButton"><span>♙</span> SWITCH ACCOUNT</button><button class="home-controls-button" id="homeControlsButton"><span>⌨</span> CONTROLS</button><button class="home-platform-button" data-view="platform"><span>▦</span> PLATFORM</button><button class="home-update-button" id="checkUpdatesButton"><span>↻</span> CHECK UPDATE</button><a class="home-download-button" id="downloadGameButton" href="robox-update-32-download.zip" download><span>⇩</span> DOWNLOAD</a></div>
+        <div class="home-quick-actions"><button class="home-controls-button" type="button" data-view="friends" data-focus-player>FIND A PLAYER</button><button class="home-controls-button" type="button" data-social="wallet">SEND BOX MONEY</button><button class="home-platform-button" type="button" data-social="viders">VIDERS PROGRAM</button><button class="home-account-button" id="homeSwitchAccountButton"><span>♙</span> SWITCH ACCOUNT</button><button class="home-controls-button" id="homeControlsButton"><span>⌨</span> CONTROLS</button><button class="home-platform-button" data-view="platform"><span>▦</span> PLATFORM</button><button class="home-update-button" id="checkUpdatesButton"><span>↻</span> CHECK UPDATE</button><a class="home-download-button" id="downloadGameButton" href="robox-update-32-download.zip" download><span>⇩</span> DOWNLOAD</a></div>
         </div>
 
         <section class="main-screen-card" aria-label="BlockVerse main screen">
@@ -322,7 +322,7 @@
 
       <section class="view" id="friendsView">
         <div class="page-heading"><div><p class="eyebrow">BETTER TOGETHER</p><h2>Friends</h2><p id="friendSummary">You have no friends yet. Find some players and start a crew!</p></div><div class="friend-page-actions"><button class="play-together-main" id="playTogetherBtn">PLAY TOGETHER</button><button class="add-friend" id="addFriendBtn">＋ Add friend</button></div></div>
-        <div class="bv-strip"><div><p class="eyebrow">PLAYER DIRECTORY</p><h3>Find a player</h3><p>Search a username to see their worlds, follow them or send a friend request.</p></div><form id="bvSearch"><label for="bvQuery">Username</label> <input id="bvQuery" maxlength="16" placeholder="Start typing a name" required> <button>Search players</button></form><div id="bvResults" aria-live="polite"></div><div id="bvPlayer" aria-live="polite"></div></div><div class="bv-strip"><h3>Friend requests</h3><button type="button" data-bv="refresh">Refresh requests</button><div id="bvRequests"></div><p role="status" id="bvFriendMessage"></p></div><div class="friend-list" id="friendList">
+        <div class="bv-strip"><div><p class="eyebrow">PLAYER DIRECTORY</p><h3>Find a player</h3><p>Search a username to see their worlds, follow them or send a friend request.</p></div><form id="bvSearch"><label for="bvQuery">Username</label> <input type="search" id="bvQuery" maxlength="17" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="off" enterkeyhint="search" placeholder="Type a BlockVerse username" required> <button>Search players</button></form><div id="bvResults" aria-live="polite"></div><div id="bvPlayer" aria-live="polite"></div></div><div class="bv-strip"><h3>Friend requests</h3><button type="button" data-bv="refresh">Refresh requests</button><div id="bvRequests"></div><p role="status" id="bvFriendMessage"></p></div><div class="friend-list" id="friendList">
           <div class="friends-empty">
             <div class="empty-crew-icon"><span>♙</span><span>♙</span><span>♙</span></div>
             <p class="eyebrow">YOUR CREW AWAITS</p>
@@ -590,12 +590,13 @@
 
   <footer class="blockverse-credits">BlockVerse by <strong>MrAwesomePro1</strong>. <a href="../blockverse/creator-rules.html">Creator credit &amp; merchandise rules</a></footer>
   <dialog id="bvMarket" class="bv-market" aria-labelledby="bvMarketTitle"><div class="bv-market-head"><div><p class="eyebrow">BLOCKVERSE · CREATOR MARKET</p><h2 id="bvMarketTitle">Hats &amp; outfits</h2></div><button type="button" data-bv="close">Close</button></div>
-<div class="bv-strip"><div><strong id="bvBalance">Sign in to shop</strong><p>Your online wallet starts with 100 Box Money. Every sale pays you the full price. Spend these earnings in the market or in game shops. Guest play money stays on this device.</p></div><button type="button" id="bvDaily" data-bv="daily">Claim 25 Box Money</button></div>
+<div class="bv-strip"><div><button type="button" data-social="wallet">Send Box Money</button><strong id="bvBalance">Sign in to shop</strong><p>Your online wallet starts with 100 Box Money. Every sale pays you the full price. Spend these earnings in the market or in game shops. Guest play money stays on this device.</p></div><button type="button" id="bvDaily" data-bv="daily">Claim 25 Box Money</button></div>
 <p role="status" id="bvMessage"></p><details open><summary>Design and sell</summary><form id="bvDesigner"><div id="bvPreview"></div><div class="bv-fields"><label>Item type<select id="bvKind"><option value="hat">Hat</option><option value="outfit">Outfit</option></select></label><label>Style<select id="bvStyle"></select></label><label>Base color<input type="color" id="bvColor" value="#8260ff"></label><label>Accent color<input type="color" id="bvAccent" value="#59ddcb"></label><label>Name<input required maxlength="40" id="bvTitle" placeholder="Moonlight cap"></label><label>Box Money price<input required type="number" id="bvPrice" value="10" min="1" max="1000000" step="1"></label></div><button>Publish design</button></form></details>
 <h3>For sale</h3><div id="bvListings" class="bv-cards"></div><div class="bv-pager"><button id="bvPrev" data-bv="prev">Previous</button><button id="bvNext" data-bv="next">Next</button></div><h3>My wardrobe</h3><div id="bvWardrobe" class="bv-cards"></div></dialog>
-  <script src="community.js?v=32-profile-display"></script>
+  <script src="social.js?v=32-social"></script>
+  <script src="community.js?v=32-social"></script>
   <script src="config.js?v=32-community-1"></script>
   <script src="admin-accounts.js?v=32-community-1"></script>
-  <script src="game.js?v=32-community-1"></script>
+  <script src="game.js?v=32-social"></script>
 </body>
 </html>

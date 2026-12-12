@@ -1,0 +1,1 @@
+(() => {const name=new URLSearchParams(location.search).get('channel');if(!name||name.length>64||/[<>@\u0000-\u001f]/.test(name)||name.toLowerCase()==='all'||typeof state==='undefined')return;state.activeChannel=name;state.selectedCategory='All';state.searchQuery='';render();scrollToSection('librarySection')})();

@@ -1,4 +1,4 @@
-const CACHE_NAME = "viders-shell-v20260509e";
+const CACHE_NAME = "viders-shell-blockverse-channel-1";
 const APP_SHELL = [
   "./",
   "./?source=pwa",
@@ -9,6 +9,8 @@ const APP_SHELL = [
   "./styles.css?v=20260509d",
   "./merch.css?v=20260509e",
   "./app.js?v=20260509d",
+  "./channel-link.js?v=1",
+  "./connect-blockverse.html",
   "./merch.js?v=20260509e",
   "./viders-bot.js?v=20260509d",
   "./parents.js?v=20260509d",
@@ -37,7 +39,7 @@ self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches
       .keys()
-      .then((keys) => Promise.all(keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key))))
+      .then((keys) => Promise.all(keys.filter((key) => key.startsWith("viders-shell-") && key !== CACHE_NAME).map((key) => caches.delete(key))))
       .then(() => self.clients.claim())
   );
 });

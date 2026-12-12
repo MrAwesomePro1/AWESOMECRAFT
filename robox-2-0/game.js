@@ -1072,7 +1072,7 @@
     $('#emptySearch').classList.toggle('show', visible === 0);
   });
   window.addEventListener('keydown', event => {
-    if (event.key === '/' && !game.active && document.activeElement !== search) { event.preventDefault(); search.focus(); }
+    if (event.key === '/' && !event.target?.closest?.('input,textarea,select,[contenteditable=true]') && !game.active && document.activeElement !== search) { event.preventDefault(); search.focus(); }
     if (event.key === 'Escape' && document.activeElement === search) search.blur();
   });
   $('#seeAllBtn')?.addEventListener('click', () => { search.value = ''; search.focus(); search.dispatchEvent(new Event('input')); });
