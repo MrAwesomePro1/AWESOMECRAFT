@@ -1,0 +1,22 @@
+window.blockverseDevicePair=function({dialog,session,post,refresh,vidBase,msg}){
+ const panel=document.createElement('div');panel.innerHTML='<hr><h3>Connect from another device</h3><p>Use this if your Viders channel is on a different phone, tablet, or computer.</p><button type="button" id="bvPairStart">Get a pairing code</button><div id="bvPairFlow" hidden><p>On your Viders device, open Viders, choose <b>Connect to BlockVerse</b>, and enter this code:</p><strong id="bvPairCode" style="font:700 1.65rem monospace;letter-spacing:.08em"></strong><p id="bvPairTimer"></p><div class="social-actions"><a id="bvPairPage" target="_blank" rel="noopener noreferrer">Open pairing page</a><button type="button" id="bvPairCopy">Copy pairing link</button></div><p id="bvPairStatus" role="status"></p><div class="social-actions"><button id="bvPairAccept" type="button" hidden>Approve channel</button><button type="button" id="bvPairCancel">Cancel pairing</button></div></div>';
+ dialog.querySelector('#socialViders').append(panel);const el=id=>panel.querySelector('#'+id),page=new URL('pair.html',vidBase),key=s=>'bv.viders-pair.'+s.id;
+ let visible=false,owner=null,job=null,gen=0,busy=false,timer=0,retry=false;
+ function remember(){try{if(owner){if(job)sessionStorage.setItem(key(owner),JSON.stringify(job));else sessionStorage.removeItem(key(owner))}}catch{}}
+ function clear(){++gen;clearTimeout(timer);busy=false;job=null;remember();render()}
+ function hide(){++gen;clearTimeout(timer);visible=false;owner=null;busy=false;job=null}
+ function render(){if(!visible)return;el('bvPairStart').hidden=!!job;el('bvPairStart').disabled=!session()||busy;el('bvPairFlow').hidden=!job;if(!job)return;
+ el('bvPairCode').textContent=job.code.slice(0,5)+'-'+job.code.slice(5);el('bvPairTimer').textContent='Expires at '+new Date(job.expires).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})+'. Only share this code with your own device.';el('bvPairPage').href=page.href;
+ el('bvPairStatus').textContent=job.channel?'Your other device offered “'+job.channel+'”. Add this channel to your BlockVerse profile?':retry?'Could not check yet. Reconnecting…':'Waiting for your Viders device…';
+ el('bvPairAccept').hidden=!job.channel;el('bvPairAccept').disabled=busy;el('bvPairCancel').disabled=busy}
+ function current(g){return visible&&dialog.open&&gen===g&&owner===session()}
+ function later(){clearTimeout(timer);if(visible&&job)timer=setTimeout(check,2500)}
+ async function check(){if(!visible||!job||busy)return;if(job.expires<=Date.now()){clear();msg('Pairing code expired. Get a new code to try again.');return}if(document.hidden){later();return}
+ const g=gen;try{const v=await post({action:'pairStatus',request:job.request,token:owner.token});if(!current(g))return;job.channel=v.channel||null;retry=false;remember()}catch(e){if(!current(g))return;if(e.status===410||e.status===401){clear();msg(e.message);return}retry=true}if(current(g)){render();later()}}
+ function open(on){hide();if(!on)return;visible=true;owner=session();retry=false;if(owner)try{const j=JSON.parse(sessionStorage.getItem(key(owner)));if(j&&j.expires>Date.now()&&typeof j.request==='string'&&/^[A-HJ-NP-Z2-9]{10}$/.test(j.code)){job=j;job.channel=null}}catch{}render();if(job)check()}
+ el('bvPairStart').onclick=async()=>{if(!owner||busy)return;const g=++gen;busy=true;render();try{const r=await post({action:'pairStart',token:owner.token});if(!current(g))return;job=r;retry=false;remember();msg('');later()}catch(e){if(current(g))msg(e.message)}finally{if(current(g)){busy=false;render()}}};
+ el('bvPairCopy').onclick=async()=>{if(!job)return;const u=new URL(page.href);u.hash=job.code;try{await navigator.clipboard.writeText(u.href);msg('Pairing link copied. Open it on your Viders device.')}catch{msg('Open Viders on your other device and enter the code shown here.')}};
+ async function complete(accept){if(!owner||!job||busy)return;const g=++gen;clearTimeout(timer);busy=true;render();try{await post({action:accept?'pairAccept':'pairCancel',token:owner.token,request:job.request,channel:job.channel});if(!current(g))return;clear();msg(accept?'Channel connected to your BlockVerse account on all devices.':'Pairing cancelled.');await refresh().catch(()=>{})}catch(e){if(current(g)){if(e.status===410)clear();msg(e.message)}}finally{if(current(g)){busy=false;render();later()}}}
+ el('bvPairAccept').onclick=()=>complete(true);el('bvPairCancel').onclick=()=>complete(false);
+ return {render,open,hide};
+};

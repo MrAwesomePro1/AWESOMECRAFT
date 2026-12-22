@@ -30,6 +30,8 @@
     radial-gradient(circle at 74% 82%, rgba(255, 207, 97, 0.12), transparent 18%);
   --hero-aura: radial-gradient(circle, rgba(255, 207, 97, 0.42), transparent 64%);
 }
+/* Keep a wide video rail from moving mobile sign-in outside the touch viewport. */
+@media(max-width:1180px){.app-shell{overflow-x:clip}.layout>*,.topbar>*{min-width:0}.modal-backdrop{inset:0 auto auto 0;width:100vw;height:100vh;height:100dvh;overflow-y:auto;place-items:safe center}.modal-backdrop>.modal{max-width:100%;margin:auto}.auth-form input{font-size:16px}}
 
 *,
 *::before,

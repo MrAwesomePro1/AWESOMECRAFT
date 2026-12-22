@@ -168,7 +168,7 @@
   let syncingPublicWorlds = false;
   async function publishWorldToServer(world) {
     if (!publicWorldApi || !world) return;
-    if (world.studioMode) throw new Error('Studio worlds use world-file sharing for now. Export the file to share all its models.');
+    if (world.studioMode && !Array.isArray(world.objects)) throw new Error('Open the full Studio project before publishing.');
     const response = await fetch(publicWorldApi, {
       method:'POST', headers:{ 'Content-Type':'application/json' },
       body:JSON.stringify({ action:'publish', session:community.session(), ownerToken:publicWorldOwnerToken, worldId:world.id, world })
@@ -330,7 +330,9 @@
   let sessionMode = 'signed-out';
   let skinDraft = null;
   const community=window.blockverseCommunity(realtimeApi,{
-    onState(friends,verified,balance,k,claimed){profile.verified=verified;profile.coins=balance;profile.onlineKidtopia=k;profile.dailyClaimed=claimed;if(sessionMode!=='account')return;profile.friends=friends;updateProfileUI()},
+    worldScope(){return game.active?{id:game.publishedWorldId||null,name:game.world?.name||'World'}:{id:'lobby',name:'Lobby'}},
+    onAccountLock(reason){showAccountScreen('signin',profile.name);showAuthMessage(reason)},
+    onState(friends,verified,balance,k,claimed,program,adminBadge){profile.adminBadge=!!adminBadge;profile.program=!!program;profile.verified=verified;profile.coins=balance;profile.onlineKidtopia=k;profile.dailyClaimed=claimed;if(sessionMode!=='account')return;profile.friends=friends;updateProfileUI()},
     onWear(i){if(i.kind==='hat'){profile.hair=i.style;profile.hairColor=i.color;profile.hatAccent=i.accent}else{profile.shirt=i.color;profile.pants=i.accent;profile.accent=i.accent;profile.outfit=i.style}saveProfile();syncCustomizer()}
   });
   let moneyBusy=false;
@@ -438,8 +440,8 @@
     ['walletCoins', 'avatarCoins', 'petCoins', 'designerCoins', 'gameCoins', 'storeCoins'].forEach(id => { const el = document.getElementById(id); if (el) el.textContent = profile.coins; });
     ['kidtopiaMoney', 'storeKidtopiaMoney'].forEach(id => { const el = document.getElementById(id); if (el) el.textContent = Number((community.session()?profile.onlineKidtopia:profile.kidtopiaMoney) || 0).toLocaleString(); });
     $('#profileLevel').textContent = profile.level;
-    $('#profileName').textContent = profile.name+(profile.verified?' ✓':'');
-    $('#welcomeName').textContent = profile.name+(profile.verified?' ✓':'');
+    $('#profileName').textContent=profile.name+(profile.verified?' ✓':'');if(profile.program)$('#profileName').insertAdjacentHTML('afterbegin',window.bvClubBadge);if(profile.adminBadge)$('#profileName').insertAdjacentHTML('afterbegin',window.bvAdminBadge);
+    $('#welcomeName').textContent=profile.name+(profile.verified?' ✓':'');if(profile.program)$('#welcomeName').insertAdjacentHTML('afterbegin',window.bvClubBadge);if(profile.adminBadge)$('#welcomeName').insertAdjacentHTML('afterbegin',window.bvAdminBadge);
     document.documentElement.style.setProperty('--skin', profile.skin);
     document.documentElement.style.setProperty('--shirt', profile.shirt);
     document.documentElement.style.setProperty('--accent', profile.accent || '#55e6ff');
@@ -499,7 +501,7 @@
     const legacy=$('#bvLegacy'), old=legacy.value;legacy.replaceChildren(new Option('Start fresh',''),...accounts.filter(a=>!a.profile.memberId).map(a=>new Option(a.username,a.username.toLowerCase())));legacy.value=old;$('#bvLegacyWrap').hidden=legacy.options.length<2;
     const hint = $('#savedAccountHint');
     if (!accounts.length) { hint.textContent = 'Sign in here on any device with your registered name and password.'; return; }
-    hint.textContent = accounts.length === 1 ? `Saved player found: ${accounts[0].username}` : `${accounts.length} saved accounts available. Enter a player name or use Switch Account.`;
+    hint.textContent = accounts.length === 1 ? `Saved player found: ${accounts[0].username}` : `${accounts.length} accounts saved on this device.`;hint.textContent+= ' You can also sign in to any online BlockVerse account with its username and password.';
   }
   function syncCustomizer() {
     $$('#skinSwatches button').forEach(button => button.classList.toggle('active', button.dataset.color === profile.skin));
@@ -514,7 +516,7 @@
     adminAccounts.sessionChanged();
     profile = Object.assign(defaultProfile(nextProfile.name), nextProfile);
     let receivedSkin = null;
-    profile.friends = [];profile.verified=false;
+    profile.friends = [];profile.verified=false;profile.program=false;profile.adminBadge=false;
     if (!Array.isArray(profile.worlds)) profile.worlds = [];
     if (!Array.isArray(profile.deletedWorldIds)) profile.deletedWorldIds = [];
     if (!Array.isArray(profile.pets)) profile.pets = [];
@@ -589,9 +591,8 @@
     let age=null;if(create){age=verifyAge($('#createBirthdate').value,$('#confirmAge').checked);if(age.error){showAuthMessage(age.error);return}}
     authenticating=true;const button=event.currentTarget.querySelector('button[type=submit]');button.disabled=true;showAuthMessage(create?'Creating account…':'Signing in…');
     try{
-      let a;try{a=await community.authenticate(create?'register':'login',username,pw.value)}catch(e){
-        if(!create&&e.offline&&saved?.profile?.offlineAuth){const proof=saved.profile.offlineAuth;if(await offlineProof(pw.value,proof.salt)!==proof.check)throw Error('Incorrect username or password.');
-          community.clear();const local=structuredClone(saved.profile);local.coins=local.deviceCoins??100;enterSession(local,'account');pw.value='';showToast('Playing offline','Friends, creator purchases and admin need an online sign-in.');return}
+      let a;try{a=await community.authenticate(create?'register':'login',username,pw.value,create?$('#createBirthdate').value:undefined)}catch(e){
+        if(e.offline)throw Error('Reconnect to use your online account, or choose Continue as guest to play offline.');
         throw e;
       }
       if(!create&&saved&&saved.profile.memberId!==a.id){community.clear();throw Error('This saved profile belongs to a different account.')}
@@ -637,7 +638,8 @@
   $$('[data-view]').forEach(button => button.addEventListener('click', () => switchView(button.dataset.view)));
 
   const updateNotes = [
-    { version:'UPDATE 32 • LATEST', badge:'UPDATE 32', title:'BlockVerse Creator Market', summary:'Password accounts, real friend requests and the player-made hat and outfit market are here.', features:['Open the admin panel directly from the top of the shop','Type a one-time activation code instead of using an invite link','Admin access belongs to one account and is revoked when that account is deleted; unused codes never expire'] },
+    { version:'UPDATE 33 • LATEST', badge:'UPDATE 33', title:'Build a Base', summary:'Build a base in Studio, furnish its interior, and publish it for players to explore.', features:['Find Player Base in the Studio Toolbox, furnish it, and place the striped Market Shop inside or outside','Walk up and tap Enter or press E; the green mat leads outside','Creator and admin badges, Viders clips, and moderated friends chat'] },
+    { version:'UPDATE 32', badge:'UPDATE 32', title:'BlockVerse Creator Market', summary:'Password accounts, real friend requests and the player-made hat and outfit market are here.', features:['Open the admin panel directly from the top of the shop','Type a one-time activation code instead of using an invite link','Admin access belongs to one account and is revoked when that account is deleted; unused codes never expire'] },
     { version:'UPDATE 31', badge:'UPDATE 31', title:'Account Management', summary:'Remove unwanted local accounts with a player-name confirmation, while preserving your other saved profiles.', features:['Delete accounts from Switch Account after typing the exact player name','Clear explanation of which local saves are removed and which online worlds remain','Updated online room handling and offline app files'] },
     { version:'UPDATE 30', badge:'UPDATE 30', title:'Accounts & World Editing', summary:'Switch saved accounts from Home, Settings, or the welcome screen, and reopen any world you own to keep building.', features:['The account chooser opens even when browser storage is full, with clear messages if a switch cannot be saved','Edit World reopens Studio creations in Studio and older worlds in Build mode without losing machines or brainrots','Refreshed offline files so the latest account controls load together'] },
     { version:'UPDATE 29', badge:'UPDATE 29', title:'Build Together', summary:'Invite people to help build a shared BlockVerse Studio world across devices, and add creator and contributor credits.', features:['Build together with one-use editor or viewer invitations and owner-managed permissions','Different-object edits merge; overlapping edits are preserved as local conflict copies','Created by and contributor credits travel with world files; Create World was removed from the main BlockVerse screen'] },
@@ -763,7 +765,7 @@
     window.addEventListener('load', () => {
       navigator.serviceWorker.register(new URL('./sw.js',location.href)).then(() => navigator.serviceWorker.ready).then(() => {
         navigator.storage?.persist?.().catch(() => {});
-        const flag = 'robox-offline-ready-v32-community-1';
+        const flag = 'robox-offline-ready-v33-bases';
         if (!localStorage.getItem(flag)) {
           localStorage.setItem(flag, 'yes');
           showToast('Offline ready', 'BlockVerse can reopen after this first online visit');
@@ -832,7 +834,7 @@
   }
   function injectRobuxStoreUI() {
     const download = $('#downloadGameButton');
-    if (download) download.href = appConfig.downloadFile || 'robox-update-32-download.zip';
+    if (download) download.href = appConfig.downloadFile || 'robox-update-33-download.zip';
     const walletPill = $('#walletCoins')?.closest('.coin-pill');
     if (walletPill && !$('#topRobuxButton')) walletPill.insertAdjacentElement('afterend', makeRobuxButton('topRobuxButton', 'robux-store-button top-robux-button', 'BUY'));
     if ($('#downloadGameButton') && !$('#homeRobuxButton')) $('#downloadGameButton').insertAdjacentElement('beforebegin', makeRobuxButton('homeRobuxButton', 'home-robux-button', 'BUY BOX MONEY'));
@@ -1313,7 +1315,7 @@
       const name = friend.name || 'Player';
       const id = friend.id || name.toLowerCase();
       const color = friend.color || 'violet';
-      return `<article class="saved" data-friend-id="${id}"><span class="friend-avatar ${color}">${name.charAt(0).toUpperCase()}</span><div><h3>${escapeHTML(name)}${friend.verified?' ✓':''}</h3><p>${friend.room?"Playing in a public room":"Friend"}</p></div><div class="friend-card-actions"><button class="play-together-btn" data-friend-action="play-together">PLAY TOGETHER</button><button class="unfriend-btn" data-friend-action="unfriend">UNFRIEND</button></div></article>`;
+      return `<article class="saved" data-friend-id="${id}"><span class="friend-avatar ${color}">${name.charAt(0).toUpperCase()}</span><div><h3>${friend.adminBadge?window.bvAdminBadge:""}${friend.program?window.bvClubBadge:""}${escapeHTML(name)}${friend.verified?' ✓':''}</h3><p>${friend.room?"Playing in a public room":"Friend"}</p></div><div class="friend-card-actions"><button class="play-together-btn" data-friend-action="play-together">PLAY TOGETHER</button><button class="unfriend-btn" data-friend-action="unfriend">UNFRIEND</button></div></article>`;
     }).join('');
   }
 
@@ -1517,8 +1519,12 @@
     const size = Math.floor(Number(value));
     return Number.isFinite(size) ? Math.max(12, size) : 12;
   }
-  function openStudio(world = null, play = false) {
+  async function openStudio(world = null, play = false) {
     try {
+      if(world?.studioMode&&!Array.isArray(world.objects)){
+        const res=await fetch(publicWorldApi+'&id='+encodeURIComponent(world.id),{cache:'no-store'});if(!res.ok)throw Error('World unavailable.');
+        const data=await res.json();if(!Array.isArray(data.world?.objects))throw Error('World unavailable.');world=data.world;
+      }
       const token = `robox-studio-${Date.now()}-${Math.random().toString(36).slice(2)}`;
       sessionStorage.setItem(token, JSON.stringify({
         avatar:{name:profile.name,skin:profile.skin,shirt:profile.shirt,pants:profile.pants},
@@ -1534,15 +1540,19 @@
     try {
       const transfer = JSON.parse(localStorage.getItem(key) || 'null');
       if (!transfer?.package) return;
-      const {cleanWorld} = await import('../robox-studio/model.js?v=29-blockverse');
+      const {cleanWorld} = await import('../robox-studio/model.js?v=33-bases');
       const data = cleanWorld(transfer.package);
       if (profile.name !== playerName || sessionMode !== mode) return;
       const imported = worldRecordFromFileData({format:'robox-world',world:data}, 'BlockVerse Studio');
-      const existing = mode === 'account' && transfer.owner === playerName ? profile.worlds.find(w => w.id === transfer.sourceId) : null;
-      if (existing) Object.assign(existing, imported, {id:existing.id,invites:existing.invites || []});
+      const projectKey=/^[a-zA-Z0-9_-]{1,80}$/.test(transfer.projectKey||'')?transfer.projectKey:null;
+      const existing = mode==='account'?profile.worlds.find(w=>(transfer.owner===playerName&&w.id===transfer.sourceId)||(projectKey&&w.studioProjectKey===projectKey)):null;
+      if(projectKey)imported.studioProjectKey=projectKey;
+      if (existing) Object.assign(existing, imported, {id:existing.id,invites:existing.invites || [],published:existing.published,publishVersion:existing.publishVersion});
       else profile.worlds.unshift(imported);
       saveProfile(); localStorage.removeItem(key);
       const url = new URL(location.href);url.searchParams.delete('studioImport');history.replaceState(null,'',url);
+      renderWorlds();
+      if(transfer.publish && mode==='account')document.querySelector('[data-world-publish="'+(existing?.id||imported.id)+'"]')?.click();
       showToast('Studio world received!', mode === 'account' ? 'Saved to your worlds. Press Play or Edit in Studio.' : 'Guest world loaded. Export a file to keep it.');
     } catch(error) { showToast('World transfer failed', error.message || 'Export the file from Studio and import it here.'); }
   }
@@ -1680,7 +1690,7 @@
       try {
         let data = JSON.parse(reader.result);
         if (data?.world?.studioMode || data?.studioMode) {
-          const {cleanWorld} = await import('../robox-studio/model.js?v=29-blockverse');
+          const {cleanWorld} = await import('../robox-studio/model.js?v=33-bases');
           data = {format:'robox-world',world:cleanWorld(data)};
         }
         const importedWorld = worldRecordFromFileData(data, file.name || 'world file');
@@ -1726,7 +1736,7 @@
       const name = escapeHTML(world.name);
       const description = escapeHTML(world.description || 'A world ready to be shaped.');
       const status = world.published ? 'LIVE' : 'DRAFT';
-      const publishLabel = world.studioMode ? 'EXPORT TO SHARE' : world.published ? 'UPDATE LIVE' : 'PUBLISH GAME';
+      const publishLabel = world.published ? 'UPDATE LIVE' : 'PUBLISH GAME';
       return `<article class="game-card user-world-card" data-title="${name.toLowerCase()}"><div class="game-art user-world-art ${world.theme || 'grass'}"><span class="world-owner">CREATED BY YOU</span><span class="world-status ${world.published ? 'live' : 'draft'}">${status}</span></div><div class="game-info"><h4>${name}</h4><p>${description}</p><div><span>${theme.icon} ${theme.label}</span><span>◆ ${world.visits || 0} plays</span></div></div><button class="world-publish-btn" data-world-publish="${world.id}">${publishLabel}</button><button class="world-delete-btn" data-world-delete="${world.id}" aria-label="Delete ${name}">DELETE</button><button class="card-play" data-world-id="${world.id}" aria-label="Play ${name}">▶</button></article>`;
     }).join('');
     $$('.user-world-card', grid).forEach((card, index) => {
@@ -1784,6 +1794,9 @@
       return `<article class="game-card user-world-card published-game-card" data-title="${name.toLowerCase()} ${owner.toLowerCase()}"><div class="game-art user-world-art ${world.theme || 'grass'}"><span class="world-owner">BY ${owner}</span><span class="world-status live">LIVE</span></div><div class="game-info"><h4>${name}</h4><p>${description}</p><div><span>${theme.icon} ${theme.label}</span><span>◆ ${world.plays || 0} plays</span></div></div><div class="public-room-actions"><button type="button" data-create-room="${world.id}">CREATE ROOM</button><button type="button" data-join-public="${world.id}">JOIN PUBLIC</button></div><div class="public-room-list" data-public-rooms-for="${world.id}"><span>Checking rooms…</span></div><button class="card-play" data-published-world-id="${world.id}" aria-label="Join public game ${name}">▶</button></article>`;
     }).join('');
     $$('.published-game-card', grid).forEach((card, index) => {
+      if(games[index].studioMode){
+        const actions=$('.public-room-actions',card);actions.replaceChildren();const play=document.createElement('button');play.type='button';play.dataset.joinPublic=games[index].id;play.textContent='EXPLORE WORLD';actions.append(play);$('.public-room-list',card)?.remove();
+      }
       const invites = Array.isArray(games[index].invites) ? games[index].invites : [];
       const invite = invites.find(item => String(item.username || '').toLowerCase() === profile.name.toLowerCase());
       if (!invite) return;
@@ -1880,10 +1893,6 @@
     if (publishButton) {
       pendingPublishWorldId = publishButton.dataset.worldPublish;
       const world = profile.worlds.find(item => item.id === pendingPublishWorldId);
-      if (world?.studioMode) {
-        exportWorldFile(world.id);pendingPublishWorldId=null;
-        showToast('Studio world exported', 'Share this file. Online Studio publishing is not connected yet.');return;
-      }
       $('#publishWorldName').textContent = world ? world.name : 'This world';
       $('#publishWorldTitle').textContent = world && world.published ? 'Update this live game?' : 'Publish this game?';
       $('#confirmPublishWorld').textContent = world && world.published ? 'UPDATE LIVE' : 'PUBLISH GAME';
@@ -1967,21 +1976,18 @@
     if (!pendingPublishWorldId) return;
     const world = profile.worlds.find(item => item.id === pendingPublishWorldId);
     if (!world) { closePublishWorldPrompt(); return; }
-    world.published = true;
-    world.publishedAt = new Date().toISOString();
-    world.publishVersion = (world.publishVersion || 0) + 1;
+    if(sessionMode!=='account'){showToast('Sign in to publish','Your guest draft is not public.');return;}
     const existingPublished = readPublishedGames().find(game => game.id === world.id);
     const published = readPublishedGames().filter(game => game.id !== world.id);
-    const liveWorld = { ...world, owner:profile.name, plays:existingPublished?.plays || 0 };
-    published.unshift(liveWorld);
-    writePublishedGames(published);
-    saveProfile();
+    const liveWorld = { ...world, published:true, publishedAt:new Date().toISOString(), publishVersion:(world.publishVersion||0)+1, owner:profile.name, plays:existingPublished?.plays || 0 };
     try {
-      await publishWorldToServer(liveWorld);
+      const saved=await publishWorldToServer(liveWorld);if(!saved)throw Error('Connect to the public server to publish.');
+      Object.assign(world,{published:true,publishedAt:saved.publishedAt,publishVersion:saved.publishVersion});published.unshift(saved.studioMode?{...saved,objects:undefined}:saved);
+      writePublishedGames(published);saveProfile();
       showToast('World published!', 'Players on every device can now join');
       await syncPublicWorldsFromServer();
     } catch (error) {
-      showToast('Saved on this device', error.message || 'Public server will retry soon');
+      showToast('Not published', error.message || 'Your draft is still saved. Try again.');return;
     }
     closePublishWorldPrompt(); beep(1040, .18);
   });
@@ -2456,7 +2462,7 @@
   }
 
   window.addEventListener('keydown', event => {
-    if (!game.active) return;
+    if (!game.active||document.querySelector('dialog[open]')) return;
     if (['input','textarea','select'].includes(document.activeElement?.tagName?.toLowerCase())) return;
     const key = event.key.toLowerCase(); game.keys[key] = true;
     if ([' ','arrowup','arrowdown','arrowleft','arrowright'].includes(key)) event.preventDefault();

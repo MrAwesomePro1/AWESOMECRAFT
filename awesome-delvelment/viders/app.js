@@ -1590,7 +1590,7 @@ function renderChildGuardOverlay(reason = getChildSessionBlockReason()) {
 }
 
 function getAllVideos() {
-  return [...seededVideos, ...state.uploads].map((video) => {
+  return [...(window.blockversePublishedClips||[]), ...seededVideos, ...state.uploads].map((video) => {
     const bonusViews = Number(state.viewBoosts[video.id] || 0);
     return {
       ...video,

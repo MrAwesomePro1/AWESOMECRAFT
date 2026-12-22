@@ -1,4 +1,4 @@
-const CACHE_NAME = "viders-shell-blockverse-channel-1";
+const CACHE_NAME = "viders-shell-club-1";
 const APP_SHELL = [
   "./",
   "./?source=pwa",
@@ -6,10 +6,13 @@ const APP_SHELL = [
   "./parents.html",
   "./merch.html",
   "./trailer.html",
-  "./styles.css?v=20260509d",
+  "./styles.css?v=blockverse-pair",
   "./merch.css?v=20260509e",
-  "./app.js?v=20260509d",
+  "./app.js?v=club",
   "./channel-link.js?v=1",
+  "./club-feed.js?v=1",
+  "./pair.html",
+  "./pair.js?v=1",
   "./connect-blockverse.html",
   "./merch.js?v=20260509e",
   "./viders-bot.js?v=20260509d",

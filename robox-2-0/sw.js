@@ -1,4 +1,4 @@
-const ROBOX_CACHE = (self.BV_SHARED_BASE?'blockverse-clean-':'robox-offline-')+'v32-social';
+const ROBOX_CACHE = (self.BV_SHARED_BASE?'blockverse-clean-':'robox-offline-')+'v33-bases';
 const ROBOX_CORE_ASSETS = [
   './',
   './index.html',
@@ -9,19 +9,22 @@ const ROBOX_CORE_ASSETS = [
   './update-30.css?v=30',
   './update-31.css?v=31',
   './update-32.css?v=32',
-  './config.js?v=32-community-1',
-  './blockverse.css?v=32-social',
+  './config.js?v=33-bases',
+  './blockverse.css?v=33-bases',
   './creator-rules.html',
-  './admin-accounts.js?v=32-community-1',
-  './game.js?v=32-social',
-  './social.js?v=32-social',
-  './community.js?v=32-social',
+  './admin-accounts.js?v=33-bases',
+  './game.js?v=33-bases',
+  './club.js?v=1',
+  './device-pair.js?v=1',
+  './social.js?v=32-devices',
+  './community.js?v=33-bases',
   './version.json',
   './manifest.webmanifest',
   './assets/robox-main-screen.png',
+  './assets/blockverse-admin-badge.png',
   './robox-world-template.roboxworld',
   './steal-a-brainrot.roboxworld',
-  '../robox-studio/model.js?v=29-blockverse'
+  '../robox-studio/model.js?v=33-bases'
 ].map(path=>self.BV_SHARED_BASE && path.startsWith('./') && !['./','./index.html','./manifest.webmanifest','./creator-rules.html'].includes(path)?self.BV_SHARED_BASE+path.slice(2):path);
 
 self.addEventListener('install', event => {

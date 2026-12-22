@@ -1,4 +1,8 @@
-# Robox Studio — Update 28
+# BlockVerse Studio — Update 33
+
+Choose **Bases → Player Base** in the Toolbox and click or tap the platform. Select the base and choose **Furnish base**. Use normal placement, move, delete, undo, and object properties inside the room; **Back to world** returns to the exterior. Each base holds up to 32 objects. Choose **Shops → Market Shop** for a wooden booth with a striped canopy, mesh SHOP sign and shopkeeper. Its greeting is editable in Properties; placing the booth does not charge visitors. Save, export, shared projects and publishing include its furnishings. Only the shared project owner can modify a base or its contents.
+
+Choose **Publish to BlockVerse**, sign in to the account that owns the world, and confirm. Players opening the published Studio game explore a read-only copy: approach a base, press **E** or tap **Enter**, and use the green mat to go outside. Studio visits are individual explorations, not synchronized multiplayer rooms.
 
 ## Update 29 — Build together
 
@@ -12,7 +16,7 @@ Choose an item, then click, right-click, or tap the platform. Drag to orbit, shi
 
 Play test uses the local Robox avatar passed from the main game. WASD/arrows and on-screen buttons move the character; Space or Jump jumps. Animals can wander or follow, food can be collected, and NPCs can display proximity dialogue. This is a single-player ground-plane sandbox: objects are decorative and do not yet provide platform collision, scripts, or multiplayer synchronization.
 
-Projects and custom assets save in this browser, per local workspace. Export .roboxworld files to back up or share them across devices. Import accepts declarative, validated geometry, never scripts. Send to Robox opens the main game's normal sign-in/guest screen and transfers a draft after entry; existing Studio drafts can be reopened for editing. No account is created automatically. The older online world server cannot store Studio geometry yet; Studio sharing uses world files and is labeled accordingly.
+Projects and custom assets save in this browser, per local workspace. Export .roboxworld files to back up or share them across devices. Import accepts declarative, validated geometry, never scripts. Send to Robox opens the main game's normal sign-in/guest screen and transfers a draft after entry; existing Studio drafts can be reopened for editing. No account is created automatically. Published Studio worlds retain their geometry and interiors. The world-file export is a portable alternative.
 
 Offline: open Studio once online and wait for Ready for offline use. Reopen it in the same browser when offline. Clearing site storage removes cached files and local projects. Export backups first. ES modules require HTTP(S), so double-clicking index.html from a ZIP is not supported for Studio. To run the source download, serve its parent folder with a static HTTP server and open robox-studio/; the public website needs no local server.
 

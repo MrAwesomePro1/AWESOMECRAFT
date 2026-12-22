@@ -1,2 +1,2 @@
 self.BV_SHARED_BASE='../robox-2-0/';
-importScripts('../robox-2-0/sw.js?v=32-social');
+importScripts('../robox-2-0/sw.js?v=33-bases');

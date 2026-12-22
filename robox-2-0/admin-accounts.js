@@ -10,7 +10,7 @@ window.createRoboxAdminAccounts=function({api,getSession,onMessage}){
    if(!s.session||s.profile.memberId!==p.id){close();return}
    const send=v=>{if(panel===p&&!p.child.closed)p.child.postMessage({...v,channel:p.channel},origin)};
    if(m.type==='robox-admin-ready'){send({type:'robox-admin-init',accountName:s.profile.name,activation:p.activation});p.activation='';return}
-   if(m.type!=='robox-admin-request'||!['redeem','status','hide','restore','control','release','spawn','ban','unban'].includes(m.payload?.action))return;
+   if(m.type!=='robox-admin-request'||!['redeem','status','hide','restore','control','release','spawn','ban','unban','disableText','enableText','disableVoice','enableVoice'].includes(m.payload?.action))return;
    try{const r=await fetch(origin+'/api/admin',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...m.payload,session:s.session}),signal:AbortSignal.timeout(15000)});const v=await r.json();if(!r.ok)throw Error(v.error||'Admin request failed.');send({type:'robox-admin-response',requestId:m.requestId,result:v})}
    catch(err){send({type:'robox-admin-response',requestId:m.requestId,error:err.message})}
  });

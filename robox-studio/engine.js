@@ -1,5 +1,5 @@
 import * as THREE from './vendor/three.module.min.js';
-import {person} from './model.js?v=29-blockverse';
+import {person} from './model.js?v=33-bases';
 const rad = Math.PI/180;
 export class StudioScene {
   constructor(host, onPick, onMessage) {
@@ -63,15 +63,21 @@ export class StudioScene {
   }
   load(world){
     this.world=world;this.stop();for(const model of this.models.values())this.disposeGroup(model);this.models.clear();
-    if(this.floor)this.disposeGroup(this.floor);if(this.grid)this.disposeGroup(this.grid);
+    if(this.shell){this.disposeGroup(this.shell);this.shell=null;}if(this.floor)this.disposeGroup(this.floor);if(this.grid)this.disposeGroup(this.grid);
     const colors={grass:'#9bc5a0',desert:'#e9cf9c',ice:'#d8eaf0',neon:'#3d415f'};
-    this.floor=new THREE.Mesh(new THREE.BoxGeometry(world.size,.5,world.size),new THREE.MeshStandardMaterial({color:colors[world.theme]||colors.grass,roughness:1}));
+    this.floor=new THREE.Mesh(new THREE.BoxGeometry(world.size,.5,world.size),new THREE.MeshStandardMaterial({color:world.inside?'#d7b88d':colors[world.theme]||colors.grass,roughness:1}));
     this.floor.position.y=-.26;this.floor.receiveShadow=true;this.scene.add(this.floor);
     this.grid=new THREE.GridHelper(Math.min(world.size,100),Math.min(Math.round(world.size),100),'#7a9b8e','#8aab98');this.grid.position.y=.005;this.scene.add(this.grid);
+    if(world.inside){
+      this.shell=new THREE.Group();this.scene.add(this.shell);
+      const wall=(x,y,z,w,h,d,c)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshStandardMaterial({color:c}));m.position.set(x,y,z);this.shell.add(m);};
+      wall(0,1.4,-6,12,2.8,.2,'#749da5');wall(-6,.65,0,.2,1.3,12,'#a6c4bd');wall(6,.65,0,.2,1.3,12,'#a6c4bd');
+      wall(-3.8,.3,6,4.4,.6,.2,'#9bb8ac');wall(3.8,.3,6,4.4,.6,.2,'#9bb8ac');wall(0,.02,5.25,2.3,.04,1.3,'#538b81');
+    }
     for(const item of world.objects){const model=this.makeModel(item);this.models.set(item.id,model);this.scene.add(model);}this.select([]);
   }
   select(ids){for(const b of this.selected)this.disposeGroup(b);this.selected=ids.map(id=>this.models.get(id)).filter(Boolean).map(m=>{const b=new THREE.BoxHelper(m,'#6d4aff');this.scene.add(b);return b;});}
-  focus(id){const model=this.models.get(id);if(model){this.target.copy(model.position);this.distance=9;}}
+  focus(id){const model=this.models.get(id);if(model){this.target.copy(model.position);this.distance=9;if(model.userData.item.category==='Shops'){this.target.y+=1.55*model.scale.y;this.yaw=model.rotation.y+.22;this.pitch=.19;this.distance=8*model.scale.x;}}}
   start(avatar={}){
     this.stop();this.playing=true;this.grid.visible=false;this.select([]);this.collected=0;
     for(const child of [...this.player.children])this.disposeGroup(child);
@@ -92,12 +98,21 @@ export class StudioScene {
     let near=null;
     for(const model of this.models.values()){
       const i=model.userData.item;
+      if(i.kind==='base')continue;
       if(i.behavior==='wander'){model.position.x=Math.max(-bound,Math.min(bound,i.x+Math.sin(this.time*.5+i.x)*1.6));model.position.z=Math.max(-bound,Math.min(bound,i.z+Math.cos(this.time*.5+i.x)*1.6));model.rotation.y=this.time*.5+i.x+Math.PI/2;}
       if(i.behavior==='follow'){const v=new THREE.Vector3().subVectors(p,model.position);v.y=0;if(v.length()>2){v.normalize();model.position.addScaledVector(v,dt*2.2);model.rotation.y=Math.atan2(v.x,v.z);}}
       const distance=model.position.distanceTo(p);
       if(i.behavior==='collect'&&model.visible&&distance<1.3){model.visible=false;this.collected++;this.onMessage(`Collected ${i.name}! ${this.collected} items collected.`);}
       if(i.dialogue&&distance<2.5)near=i;
     }
+    let door=null,best=Infinity;
+    if(this.world.inside){if(Math.hypot(p.x,p.z-5.25)<2.2)door={exit:true};}
+    else for(const i of this.world.objects){if(i.kind!=='base')continue;const a=i.rotation*rad;
+      const ox=p.x-i.x,oz=p.z-i.z,lx=(ox*Math.cos(a)-oz*Math.sin(a))/i.scale,lz=(ox*Math.sin(a)+oz*Math.cos(a))/i.scale;
+      const dist=Math.hypot(Math.max(0,Math.abs(lx)-2.3),Math.max(0,Math.abs(lz)-1.95))*i.scale;
+      if(Math.abs(p.y-i.y)<3+i.scale && dist<2.2 && dist<best){door=i;best=dist;}
+    }
+    this.onDoor?.(door);
     if(near&&this.lastNpc!==near.id){this.lastNpc=near.id;this.onMessage(`${near.name}: ${near.dialogue}`);}if(!near)this.lastNpc=null;
     this.target.lerp(new THREE.Vector3(p.x,p.y+1,p.z),.12);
   }
