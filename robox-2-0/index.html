@@ -18,7 +18,7 @@
   <link rel="stylesheet" href="update-30.css?v=30">
   <link rel="stylesheet" href="update-31.css?v=31">
   <link rel="stylesheet" href="update-32.css?v=32">
-  <link rel="stylesheet" href="blockverse.css?v=33-bases">
+  <link rel="stylesheet" href="blockverse.css?v=33-shops">
   <style>.avatar-page-actions{display:flex;align-items:center;gap:10px}.open-skin-maker{border:1px solid #8069f36e;border-radius:10px;background:#7557ff20;color:#c9c0ff;padding:11px 14px;text-decoration:none;font:700 8px "Chakra Petch";letter-spacing:.7px}@media(max-width:680px){.avatar-page-actions{width:100%}.open-skin-maker{flex:1;text-align:center}}</style>
 </head>
 <body>
@@ -482,6 +482,7 @@
     </div>
   </div>
 
+  <dialog id="worldShare" class="bv-market" aria-labelledby="worldShareTitle"><div class="bv-market-head"><h2 id="worldShareTitle">Your world is live</h2><button id="shareDone">Done</button></div><p id="worldShareName"></p><label>Public play link<input id="worldShareUrl" readonly></label><p><button id="copyWorldUrl">Copy link</button> <a id="visitSharedWorld" href="../blockverse/">Open world</a></p><p id="shareFeedback" role="status"></p></dialog>
   <dialog id="deleteAccountDialog" aria-labelledby="deleteAccountTitle">
     <form id="deleteAccountForm">
       <p class="eyebrow">REMOVE LOCAL PROFILE</p><h2 id="deleteAccountTitle">Delete account?</h2>
@@ -557,7 +558,7 @@
       <p class="eyebrow">BLOCKVERSE PUBLISHER</p><h2 id="publishWorldTitle">Publish this game?</h2>
       <p><b id="publishWorldName">This world</b> will become playable in Published Games. Your current blocks and environment will be copied to the live version.</p>
       <div class="publish-summary"><span>◇ Public listing</span><span>♙ Created by you</span><span>↻ Update anytime</span></div>
-      <div class="confirm-actions"><button data-cancel-world-publish>KEEP DRAFT</button><button id="confirmPublishWorld">PUBLISH GAME</button></div>
+      <div class="confirm-actions"><button data-cancel-world-publish>KEEP DRAFT</button><button id="confirmPublishWorld">PUBLISH GAME</button></div><p id="publishNotice" role="status"></p>
     </div>
   </div>
 
@@ -593,10 +594,10 @@
 <h3>For sale</h3><div id="bvListings" class="bv-cards"></div><div class="bv-pager"><button id="bvPrev" data-bv="prev">Previous</button><button id="bvNext" data-bv="next">Next</button></div><h3>My wardrobe</h3><div id="bvWardrobe" class="bv-cards"></div></dialog>
   <script src="club.js?v=1"></script>
   <script src="device-pair.js?v=1"></script>
-  <script src="social.js?v=32-devices"></script>
-  <script src="community.js?v=33-bases"></script>
-  <script src="config.js?v=33-bases"></script>
-  <script src="admin-accounts.js?v=33-bases"></script>
-  <script src="game.js?v=33-bases"></script>
+  <script src="social.js?v=33-shops"></script>
+  <script src="community.js?v=33-shops"></script>
+  <script src="config.js?v=33-shops"></script>
+  <script src="admin-accounts.js?v=33-shops"></script>
+  <script src="game.js?v=33-shops"></script>
 </body>
 </html>

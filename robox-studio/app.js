@@ -1,10 +1,16 @@
-import {catalog,cleanWorld,cleanObject,cleanPart,packWorld,partCount,uid} from './model.js?v=33-bases';
-import {StudioScene} from './engine.js?v=33-bases';
-import {TeamProject} from './team.js?v=33-bases';
+import {setupStalls} from './stall.js?v=33-shops';
+import {catalog,cleanWorld,cleanObject,cleanPart,packWorld,partCount,uid} from './model.js?v=33-shops';
+import {StudioScene} from './engine.js?v=33-shops';
+import {TeamProject} from './team.js?v=33-shops';
 const $=id=>document.getElementById(id), clone=value=>JSON.parse(JSON.stringify(value));
 const read=(key,fallback)=>{try{return JSON.parse(localStorage.getItem(key))??fallback;}catch{return fallback;}};
 const params=new URLSearchParams(location.search);let incoming=null;
 try{incoming=JSON.parse(sessionStorage.getItem(params.get('from')||params.get('play'))||'null');}catch{}
+// A wallet session is tab-local and consumed once. It never goes into drafts or world exports.
+if(params.has('play')&&incoming?.market?.session){try{
+  const copy={...incoming,market:{...incoming.market,session:null}};
+  sessionStorage.setItem(params.get('play'),JSON.stringify(copy));
+}catch{incoming.market.session=null;}}
 const avatar=incoming?.avatar||read('robox-account',null)?.profile||{name:'Builder'};
 const namespace=`robox-studio-v28-${String(avatar.name||'local').toLowerCase()}`;
 let projects=read(namespace+'-projects',[]),customAssets=read(namespace+'-assets',[]);
@@ -59,7 +65,7 @@ function renderSelection(){
   $('explorer').replaceChildren();
   if(!items().length){const p=document.createElement('p');p.className='muted';p.textContent='Your objects will appear here.';$('explorer').append(p);}
   for(const o of items()){const row=document.createElement('div');row.className='explorer-row'+(selected.includes(o.id)?' selected':'');const cb=document.createElement('input');cb.type='checkbox';cb.checked=selected.includes(o.id);cb.setAttribute('aria-label','Select '+o.name);cb.onchange=()=>{selected=cb.checked?[...selected,o.id]:selected.filter(id=>id!==o.id);renderSelection();};const b=document.createElement('button');b.textContent=o.name;b.onclick=()=>{selected=[o.id];setTool('select');renderSelection();};row.append(cb,b);$('explorer').append(row);}
-  const o=items().find(o=>o.id===selected[0]);$('decorateBase').hidden=!owner()||o?.kind!=='base';$('exitEditorBase').hidden=!room();$('properties').hidden=!o;$('nothingSelected').hidden=!!o;
+  const o=items().find(o=>o.id===selected[0]);$('decorateBase').hidden=!owner()||o?.kind!=='base';$('manageStall').hidden=!owner()||selected.length!==1||o?.category!=='Shops';$('exitEditorBase').hidden=!room();$('properties').hidden=!o;$('nothingSelected').hidden=!!o;
   if(o){for(const [id,key] of Object.entries({objectName:'name',posX:'x',posY:'y',posZ:'z',rotation:'rotation',scale:'scale',behavior:'behavior',dialogue:'dialogue'}))$(id).value=o[key];$('tint').value=o.tint||o.parts[0]?.color||'#9f8aff';}
   for(const id of ['duplicate','delete','focus','makeAsset'])$(id).disabled=!o;
 }
@@ -106,7 +112,7 @@ function togglePlay(){if(!scene)return;if(visiting&&scene.playing)return;const p
 }
 $('play').onclick=togglePlay;
 for(const b of document.querySelectorAll('[data-key]')){b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);scene?.keys.add(b.dataset.key);};b.onpointerup=b.onpointercancel=()=>scene?.keys.delete(b.dataset.key);}
-window.addEventListener('keydown',e=>{if(/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;if(e.key==='Escape'&&scene?.playing){togglePlay();return;}if(e.ctrlKey||e.metaKey){if(e.key.toLowerCase()==='z'){e.preventDefault();$(e.shiftKey?'redo':'undo').click();}if(e.key.toLowerCase()==='s'){e.preventDefault();saveProject();}}else if(e.key==='Delete')$('delete').click();});
+window.addEventListener('keydown',e=>{if(/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;if(document.querySelector('dialog[open]'))return;if(e.key==='Escape'&&scene?.playing){togglePlay();return;}if(e.ctrlKey||e.metaKey){if(e.key.toLowerCase()==='z'){e.preventDefault();$(e.shiftKey?'redo':'undo').click();}if(e.key.toLowerCase()==='s'){e.preventDefault();saveProject();}}else if(e.key==='Delete')$('delete').click();});
 window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue='';}});
 function applyPermissions(){
   const editable=canEdit(),owner=!team?.access||team.access.role==='owner';document.body.classList.toggle('team-readonly',!editable);
@@ -143,6 +149,16 @@ $('cancelInvites').onclick=()=>teamAction($('cancelInvites'),async()=>{await tea
 $('leaveTeam').onclick=()=>{team.detach();projectId=uid();sourceId=null;sourceOwner=null;past=[];future=[];refresh();autosave();notice('Working on a local copy. Shared project is unchanged.');};
 $('deleteShared').onclick=()=>{if(!confirm('Delete the shared project for everyone? Your current world will remain as a local copy.'))return;teamAction($('deleteShared'),async()=>{const id=team.access.projectId;await team.request('delete');sharedLibrary=sharedLibrary.filter(x=>x.access.projectId!==id);persist(namespace+'-shared',sharedLibrary);$('leaveTeam').click();});};
 renderAssets();setTool('select');if(scene) {
+  const selectedShop=()=>{const o=items().find(x=>x.id===selected[0]);return o?.category==='Shops'?o:null;};
+  const live=visiting&&incoming?.market?.world===incoming?.world?.id&&!!incoming?.market?.world;
+  const stalls=setupStalls({$,catalog,selectedShop,assets:allAssets,canManage:()=>owner()&&canEdit()&&!scene.playing,
+    live,session:live?incoming.market.session:null,context:()=>({world:incoming?.market?.world,base:playRoom?.id||''}),carry:item=>scene.carry(item),
+    saveStock:stock=>{const shop=selectedShop();if(!shop||!owner()||!canEdit()||scene.playing)return false;
+      const before=(shop.stock||[]).reduce((a,i)=>a+i.parts.length,0),after=stock.reduce((a,i)=>a+i.parts.length,0);
+      if(world.objects.reduce((n,i)=>n+partCount(i),0)-before+after>6000)return false;
+      change(()=>{if(stock.length)shop.stock=stock;else delete shop.stock;});return true;}});
+  scene.onStall=i=>stalls.near(i);
+  window.addEventListener('keydown',e=>{if(scene.playing&&e.code==='KeyF'&&!e.repeat&&!document.querySelector('dialog[open]'))stalls.visit();});
   scene.onDoor=d=>{nearDoor=d;const b=$('baseDoor');b.hidden=!d;b.textContent=d?(d.exit?'Go outside':'Enter '+d.name)+' (E)':'';};
   function travel(){
     if(!scene.playing||!nearDoor)return;
@@ -152,7 +168,7 @@ renderAssets();setTool('select');if(scene) {
     $('playMessage').textContent=playRoom?'Inside '+playRoom.name+'. Walk to the green mat to go outside.':'Back outside.';
   }
   $('baseDoor').onclick=travel;
-  window.addEventListener('keydown',e=>{if(e.code==='KeyE'&&!e.repeat&&!/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))travel();});
+  window.addEventListener('keydown',e=>{if(!document.querySelector('dialog[open]')&&e.code==='KeyE'&&!e.repeat&&!/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))travel();});
   $('decorateBase').onclick=()=>{const base=items().find(o=>o.id===selected[0]&&o.kind==='base');if(!base||!owner())return;roomId=base.id;selected=[];activeAsset=null;category='All';$('categories').firstChild.click();$('search').value='';setTool('select');refresh();renderAssets();scene.home();notice('Choose an item, then tap the floor inside your base.');};
   $('exitEditorBase').onclick=()=>{selected=[roomId];roomId=null;refresh();renderAssets();scene.home();};
   if(visiting)togglePlay();

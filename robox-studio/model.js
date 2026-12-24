@@ -10,7 +10,14 @@ export function cleanPart(p = {}) {
 }
 export function cleanObject(o = {}, child = false) {
   const room = !child && o.kind === 'base' ? {kind:'base', furniture:cleanFurniture(o.furniture)} : {};
-  return { ...room, id:uid(), name:String(o.name || 'Object').slice(0,48), category:String(o.category || 'Custom').slice(0,24),
+  let stock;
+  if(o.category==='Shops' && o.stock!==undefined){
+    if(!Array.isArray(o.stock)||o.stock.length>16)throw Error('A shop has up to 16 listings.');
+    stock=o.stock.map(v=>{if(!v||typeof v.id!=='string'||!/^[a-zA-Z0-9_-]{1,80}$/.test(v.id)||!String(v.name||'').trim()||!Number.isSafeInteger(v.price)||v.price<1||v.price>1000000||!Array.isArray(v.parts)||!v.parts.length||v.parts.length>80)throw Error('Invalid shop item or Box Money price.');
+      return {id:v.id,name:String(v.name).trim().slice(0,48),price:v.price,parts:v.parts.map(cleanPart)};});
+    if(new Set(stock.map(v=>v.id)).size!==stock.length)throw Error('Duplicate shop item.');
+  }
+  return { ...room, ...(stock?.length?{stock}:{}), id:uid(), name:String(o.name || 'Object').slice(0,48), category:String(o.category || 'Custom').slice(0,24),
     x:number(o.x,0,-5000,5000), y:number(o.y,0,0,500), z:number(o.z,0,-5000,5000),
     rotation:number(o.rotation,0,-360,360), scale:number(o.scale,1,.1,20), tint:o.tint ? color(o.tint) : '',
     behavior:['idle','wander','follow','collect'].includes(o.behavior) ? o.behavior : 'idle',
@@ -26,7 +33,7 @@ function cleanFurniture(items = []) {
     item.x=Math.max(-5.5,Math.min(5.5,item.x));item.z=Math.max(-5.5,Math.min(5.5,item.z));return item;
   });
 }
-export const partCount=o=>o.parts.length+(o.furniture||[]).reduce((n,i)=>n+i.parts.length,0);
+export const partCount=o=>o.parts.length+(o.stock||[]).reduce((n,i)=>n+i.parts.length,0)+(o.furniture||[]).reduce((n,i)=>n+partCount(i),0);
 export function cleanWorld(data) {
   const w = data?.format === 'robox-world' ? data.world : data;
   if (!w || typeof w !== 'object' || !Array.isArray(w.objects)) throw new Error('Choose a Studio .roboxworld file with objects.');

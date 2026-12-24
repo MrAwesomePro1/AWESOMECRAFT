@@ -1,5 +1,5 @@
 import * as THREE from './vendor/three.module.min.js';
-import {person} from './model.js?v=33-bases';
+import {person} from './model.js?v=33-shops';
 const rad = Math.PI/180;
 export class StudioScene {
   constructor(host, onPick, onMessage) {
@@ -38,7 +38,7 @@ export class StudioScene {
     },opt);
     canvas.addEventListener('pointercancel',()=>this.drag=null,opt);
     canvas.addEventListener('wheel',e=>{e.preventDefault();this.zoom(e.deltaY>0?1.12:.89);},{...opt,passive:false});
-    window.addEventListener('keydown',e=>{if(/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;this.keys.add(e.code);if(this.playing&&['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();},opt);
+    window.addEventListener('keydown',e=>{if(document.querySelector('dialog[open]')||/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;this.keys.add(e.code);if(this.playing&&['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();},opt);
     window.addEventListener('keyup',e=>this.keys.delete(e.code),opt);
     window.addEventListener('blur',()=>this.keys.clear(),opt);
     this.observer=new ResizeObserver(()=>this.resize());this.observer.observe(host);
@@ -81,10 +81,15 @@ export class StudioScene {
   start(avatar={}){
     this.stop();this.playing=true;this.grid.visible=false;this.select([]);this.collected=0;
     for(const child of [...this.player.children])this.disposeGroup(child);
-    const model=this.makeModel({parts:person(avatar.shirt,avatar.skin,avatar.pants)});this.player.add(model);this.player.visible=true;this.player.position.set(0,0,Math.min(this.world.size/2-1,5));this.vy=0;this.distance=10;this.pitch=.5;
+    const model=this.makeModel({parts:person(avatar.shirt,avatar.skin,avatar.pants)});this.player.add(model);this.hand=null;this.carry(this.held||null);this.player.visible=true;this.player.position.set(0,0,Math.min(this.world.size/2-1,5));this.vy=0;this.distance=10;this.pitch=.5;
     this.onMessage('Play test: collect food, meet NPCs, and walk with animals.');
   }
-  stop(){this.playing=false;this.keys.clear();if(this.player)this.player.visible=false;if(this.grid)this.grid.visible=true;
+  carry(item){
+    this.held=item;if(this.hand){this.disposeGroup(this.hand);this.hand=null;}if(!item)return;
+    this.hand=this.makeModel({parts:item.parts});const bounds=new THREE.Box3().setFromObject(this.hand),size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3());
+    const k=1/Math.max(.01,size.x,size.y,size.z);this.hand.scale.setScalar(k);this.hand.position.set(.92-center.x*k,1.0-center.y*k,.3-center.z*k);this.player.add(this.hand);
+  }
+  stop(){this.playing=false;this.onStall?.(null);this.keys.clear();if(this.player)this.player.visible=false;if(this.grid)this.grid.visible=true;
     for(const model of this.models.values()){const i=model.userData.item;model.position.set(i.x,i.y,i.z);model.rotation.y=i.rotation*rad;model.visible=true;}}
   tick(dt){
     const p=this.player.position;const k=this.keys;
@@ -95,7 +100,7 @@ export class StudioScene {
     const bound=this.world.size/2-.5;p.x=Math.max(-bound,Math.min(bound,p.x+dx));p.z=Math.max(-bound,Math.min(bound,p.z+dz));
     if(x||z)this.player.rotation.y=Math.atan2(dx,dz);
     if(k.has('Space')&&p.y===0)this.vy=6;this.vy-=16*dt;p.y=Math.max(0,p.y+this.vy*dt);if(p.y===0)this.vy=0;
-    let near=null;
+    let near=null,stall=null,closest=Infinity;
     for(const model of this.models.values()){
       const i=model.userData.item;
       if(i.kind==='base')continue;
@@ -103,6 +108,7 @@ export class StudioScene {
       if(i.behavior==='follow'){const v=new THREE.Vector3().subVectors(p,model.position);v.y=0;if(v.length()>2){v.normalize();model.position.addScaledVector(v,dt*2.2);model.rotation.y=Math.atan2(v.x,v.z);}}
       const distance=model.position.distanceTo(p);
       if(i.behavior==='collect'&&model.visible&&distance<1.3){model.visible=false;this.collected++;this.onMessage(`Collected ${i.name}! ${this.collected} items collected.`);}
+      if(i.category==='Shops'&&distance<=2+2*i.scale&&distance<closest){stall=i;closest=distance;}
       if(i.dialogue&&distance<2.5)near=i;
     }
     let door=null,best=Infinity;
@@ -112,7 +118,7 @@ export class StudioScene {
       const dist=Math.hypot(Math.max(0,Math.abs(lx)-2.3),Math.max(0,Math.abs(lz)-1.95))*i.scale;
       if(Math.abs(p.y-i.y)<3+i.scale && dist<2.2 && dist<best){door=i;best=dist;}
     }
-    this.onDoor?.(door);
+    this.onStall?.(stall);this.onDoor?.(door);
     if(near&&this.lastNpc!==near.id){this.lastNpc=near.id;this.onMessage(`${near.name}: ${near.dialogue}`);}if(!near)this.lastNpc=null;
     this.target.lerp(new THREE.Vector3(p.x,p.y+1,p.z),.12);
   }

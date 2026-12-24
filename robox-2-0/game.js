@@ -70,7 +70,7 @@
     if (multiplayer.connecting) return;
     const world = readPublishedGames().find(item => item.id === worldId);
     if (!world) { showToast('World unavailable', 'Publish the world before creating a room'); return; }
-    if (world.studioMode) { openStudio(world, true); return; }
+    if (world.studioMode) { openStudio(world, true, true); return; }
     multiplayer.connecting = true;
     showToast(action === 'create' ? 'Creating room…' : 'Joining public room…', world.name);
     try {
@@ -564,6 +564,7 @@
     showAuthMessage('');
     updateProfileUI(); syncCustomizer();
     if(mode==='account')community.start();
+    if(!new URLSearchParams(location.search).has('studioImport'))openWorldFromLink();
     if (receivedSkin) showToast('Skin uploaded!', `${receivedSkin.name} is now equipped`);
     beep(760, .12);
   }
@@ -606,7 +607,11 @@
   }
   $('#createAccountForm').addEventListener('submit',e=>passwordEntry(e,true));
   $('#signInForm').addEventListener('submit',e=>passwordEntry(e,false));
-  $('#continueGuest').addEventListener('click', () => {community.clear();enterSession(defaultProfile(), 'guest')});
+  $('#continueGuest').addEventListener('click', () => {
+    const key=new URLSearchParams(location.search).get('studioImport');
+    if(key?.startsWith('robox-studio-transfer-')){try{const draft=JSON.parse(localStorage.getItem(key)||'null');if(draft?.publish){selectAuthTab('signin');showAuthMessage('Sign in or create an account to publish. Your Studio draft is still saved.');return;}}catch{}}
+    community.clear();enterSession(defaultProfile(),'guest');
+  });
   const savedOnLoad = readSavedAccount();
   updateSavedAccountHint();
   if (savedOnLoad) { $('#signInUsername').value = savedOnLoad.username; selectAuthTab('signin'); }
@@ -765,7 +770,7 @@
     window.addEventListener('load', () => {
       navigator.serviceWorker.register(new URL('./sw.js',location.href)).then(() => navigator.serviceWorker.ready).then(() => {
         navigator.storage?.persist?.().catch(() => {});
-        const flag = 'robox-offline-ready-v33-bases';
+        const flag = 'robox-offline-ready-v33-shops';
         if (!localStorage.getItem(flag)) {
           localStorage.setItem(flag, 'yes');
           showToast('Offline ready', 'BlockVerse can reopen after this first online visit');
@@ -1519,7 +1524,25 @@
     const size = Math.floor(Number(value));
     return Number.isFinite(size) ? Math.max(12, size) : 12;
   }
-  async function openStudio(world = null, play = false) {
+  function shareWorld(world){
+    const u=new URL('../blockverse/',location.href);u.searchParams.set('world',world.id);
+    $('#worldShareName').textContent=world.name+' is public. Anyone with this link can visit.';
+    $('#worldShareUrl').value=u.href;$('#visitSharedWorld').href=u.href;$('#shareFeedback').textContent='';
+    if(!$('#worldShare').open)$('#worldShare').showModal();
+  }
+  $('#copyWorldUrl').onclick=async()=>{const field=$('#worldShareUrl');try{await navigator.clipboard.writeText(field.value);$('#shareFeedback').textContent='Link copied.';}catch{field.focus();field.select();$('#shareFeedback').textContent='Select Copy to share this link.';}};
+  $('#shareDone').onclick=()=>$('#worldShare').close();
+  let fetchingLink=false;
+  async function openWorldFromLink(){
+    const id=new URLSearchParams(location.search).get('world');if(!id||fetchingLink||!/^[a-zA-Z0-9_-]{1,80}$/.test(id))return;
+    const entered=profile,mode=sessionMode;fetchingLink=true;
+    try{const res=await fetch(publicWorldApi+'&id='+encodeURIComponent(id),{cache:'no-store'});if(!res.ok)throw Error(res.status===404?'This world is no longer published.':'Could not reach the world server.');const {world}=await res.json();
+      if(entered!==profile||mode!==sessionMode||!world||world.id!==id)return;
+      if(world.studioMode){await openStudio(world,true,true);return;}
+      const games=readPublishedGames();writePublishedGames([world,...games.filter(w=>w.id!==id)]);await enterPublicRoom(id,'join');
+    }catch(e){showToast('World unavailable',e.message);}finally{fetchingLink=false;}
+  }
+  async function openStudio(world = null, play = false, live = false) {
     try {
       if(world?.studioMode&&!Array.isArray(world.objects)){
         const res=await fetch(publicWorldApi+'&id='+encodeURIComponent(world.id),{cache:'no-store'});if(!res.ok)throw Error('World unavailable.');
@@ -1527,6 +1550,7 @@
       }
       const token = `robox-studio-${Date.now()}-${Math.random().toString(36).slice(2)}`;
       sessionStorage.setItem(token, JSON.stringify({
+        market:play&&live ? {world:world.id,session:sessionMode==='account'?community.session():null}:null,
         avatar:{name:profile.name,skin:profile.skin,shirt:profile.shirt,pants:profile.pants},
         world:world || undefined, sourceId:world?.id || null, owner:sessionMode === 'account' ? profile.name : null
       }));
@@ -1540,7 +1564,7 @@
     try {
       const transfer = JSON.parse(localStorage.getItem(key) || 'null');
       if (!transfer?.package) return;
-      const {cleanWorld} = await import('../robox-studio/model.js?v=33-bases');
+      const {cleanWorld} = await import('../robox-studio/model.js?v=33-shops');
       const data = cleanWorld(transfer.package);
       if (profile.name !== playerName || sessionMode !== mode) return;
       const imported = worldRecordFromFileData({format:'robox-world',world:data}, 'BlockVerse Studio');
@@ -1690,7 +1714,7 @@
       try {
         let data = JSON.parse(reader.result);
         if (data?.world?.studioMode || data?.studioMode) {
-          const {cleanWorld} = await import('../robox-studio/model.js?v=33-bases');
+          const {cleanWorld} = await import('../robox-studio/model.js?v=33-shops');
           data = {format:'robox-world',world:cleanWorld(data)};
         }
         const importedWorld = worldRecordFromFileData(data, file.name || 'world file');
@@ -1767,8 +1791,9 @@
       if (world.published) {
         const roomButton = document.createElement('button');
         roomButton.className = 'world-room-owner-btn';
-        roomButton.dataset.createRoom = world.id;
-        roomButton.textContent = '◎ CREATE ROOM';
+        if(!world.studioMode){const rooms=document.createElement('button');rooms.className='world-room-owner-btn';rooms.dataset.createRoom=world.id;rooms.textContent='◎ CREATE ROOM';card.append(rooms);}
+        roomButton.onclick=()=>shareWorld(world);
+        roomButton.textContent='SHARE LINK';
         card.append(roomButton);
       }
       const actions = document.createElement('div');
@@ -1893,6 +1918,7 @@
     if (publishButton) {
       pendingPublishWorldId = publishButton.dataset.worldPublish;
       const world = profile.worlds.find(item => item.id === pendingPublishWorldId);
+      $('#publishNotice').textContent='';
       $('#publishWorldName').textContent = world ? world.name : 'This world';
       $('#publishWorldTitle').textContent = world && world.published ? 'Update this live game?' : 'Publish this game?';
       $('#confirmPublishWorld').textContent = world && world.published ? 'UPDATE LIVE' : 'PUBLISH GAME';
@@ -1977,19 +2003,20 @@
     const world = profile.worlds.find(item => item.id === pendingPublishWorldId);
     if (!world) { closePublishWorldPrompt(); return; }
     if(sessionMode!=='account'){showToast('Sign in to publish','Your guest draft is not public.');return;}
+    const submit=$('#confirmPublishWorld');if(submit.disabled)return;submit.disabled=true;$('#publishNotice').textContent='Publishing…';const identity=community.id();
     const existingPublished = readPublishedGames().find(game => game.id === world.id);
     const published = readPublishedGames().filter(game => game.id !== world.id);
     const liveWorld = { ...world, published:true, publishedAt:new Date().toISOString(), publishVersion:(world.publishVersion||0)+1, owner:profile.name, plays:existingPublished?.plays || 0 };
     try {
       const saved=await publishWorldToServer(liveWorld);if(!saved)throw Error('Connect to the public server to publish.');
+      if(identity!==community.id()||sessionMode!=='account')return;
       Object.assign(world,{published:true,publishedAt:saved.publishedAt,publishVersion:saved.publishVersion});published.unshift(saved.studioMode?{...saved,objects:undefined}:saved);
-      writePublishedGames(published);saveProfile();
-      showToast('World published!', 'Players on every device can now join');
-      await syncPublicWorldsFromServer();
+      try{writePublishedGames(published);saveProfile();}catch{showToast('World published','Device storage is full. Keep your public link.');}
+      renderWorlds();syncPublicWorldsFromServer();
+      closePublishWorldPrompt();shareWorld(world);beep(1040,.18);
     } catch (error) {
-      showToast('Not published', error.message || 'Your draft is still saved. Try again.');return;
-    }
-    closePublishWorldPrompt(); beep(1040, .18);
+      $('#publishNotice').textContent=error.message||'Your draft is still saved. Try again.';showToast('Not published',$('#publishNotice').textContent);
+    }finally{submit.disabled=false;}
   });
   function closeDeleteWorldPrompt() { pendingDeleteWorldId = null; deleteWorldModal.classList.remove('show'); }
   $$('[data-cancel-world-delete]').forEach(button => button.addEventListener('click', closeDeleteWorldPrompt));
@@ -2351,7 +2378,7 @@
     const publishedGames = readPublishedGames();
     const publishedWorld = publishedGames.find(world => world.id === key);
     const worldRecord = publishedLaunch ? publishedWorld : ownedWorld;
-    if (worldRecord?.studioMode) { openStudio(worldRecord, true); return; }
+    if (worldRecord?.studioMode) { openStudio(worldRecord, true, publishedLaunch); return; }
     const recordAccess = worldRecord || {};
     const selectedWorld = worldRecord ? worldConfigFromRecord(worldRecord) : worlds[key];
     if (!selectedWorld) return;

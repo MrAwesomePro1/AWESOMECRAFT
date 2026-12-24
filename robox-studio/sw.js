@@ -1,5 +1,5 @@
-const CACHE='robox-studio-v33-bases';
-const ASSETS=['./','./index.html','./studio.css?v=33-bases','./app.js?v=33-bases','./model.js?v=33-bases','./engine.js?v=33-bases','./team.js?v=33-bases','./team.css?v=33-bases','./vendor/three.module.min.js','./manifest.webmanifest'];
+const CACHE='robox-studio-v33-shops';
+const ASSETS=['./','./index.html','./studio.css?v=33-shops','./app.js?v=33-shops','./model.js?v=33-shops','./engine.js?v=33-shops','./team.js?v=33-shops','./team.css?v=33-shops','./stall.js?v=33-shops','../robox-2-0/config.js?v=33-shops','./vendor/three.module.min.js','./manifest.webmanifest'];
 self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE).then(c=>c.addAll(ASSETS)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('robox-studio-')&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',event=>{
