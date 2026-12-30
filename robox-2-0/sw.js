@@ -1,4 +1,4 @@
-const ROBOX_CACHE = (self.BV_SHARED_BASE?'blockverse-clean-':'robox-offline-')+'v33-shops';
+const ROBOX_CACHE = (self.BV_SHARED_BASE?'blockverse-clean-':'robox-offline-')+'v33-follows';
 const ROBOX_CORE_ASSETS = [
   './',
   './index.html',
@@ -10,14 +10,14 @@ const ROBOX_CORE_ASSETS = [
   './update-31.css?v=31',
   './update-32.css?v=32',
   './config.js?v=33-shops',
-  './blockverse.css?v=33-shops',
+  './blockverse.css?v=33-follows',
   './creator-rules.html',
   './admin-accounts.js?v=33-shops',
   './game.js?v=33-shops',
   './club.js?v=1',
   './device-pair.js?v=1',
   './social.js?v=33-shops',
-  './community.js?v=33-shops',
+  './community.js?v=33-follows',
   './version.json',
   './manifest.webmanifest',
   './assets/robox-main-screen.png',

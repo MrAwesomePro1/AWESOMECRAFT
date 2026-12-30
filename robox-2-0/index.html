@@ -18,7 +18,7 @@
   <link rel="stylesheet" href="update-30.css?v=30">
   <link rel="stylesheet" href="update-31.css?v=31">
   <link rel="stylesheet" href="update-32.css?v=32">
-  <link rel="stylesheet" href="blockverse.css?v=33-shops">
+  <link rel="stylesheet" href="blockverse.css?v=33-follows">
   <style>.avatar-page-actions{display:flex;align-items:center;gap:10px}.open-skin-maker{border:1px solid #8069f36e;border-radius:10px;background:#7557ff20;color:#c9c0ff;padding:11px 14px;text-decoration:none;font:700 8px "Chakra Petch";letter-spacing:.7px}@media(max-width:680px){.avatar-page-actions{width:100%}.open-skin-maker{flex:1;text-align:center}}</style>
 </head>
 <body>
@@ -320,7 +320,7 @@
 
       <section class="view" id="friendsView">
         <div class="page-heading"><div><p class="eyebrow">BETTER TOGETHER</p><h2>Friends</h2><p id="friendSummary">You have no friends yet. Find some players and start a crew!</p></div><div class="friend-page-actions"><button class="play-together-main" id="playTogetherBtn">PLAY TOGETHER</button><button class="add-friend" id="addFriendBtn">＋ Add friend</button></div></div>
-        <div class="bv-strip"><div><p class="eyebrow">PLAYER DIRECTORY</p><h3>Find a player</h3><p>Find registered BlockVerse players on any device by typing their username.</p></div><form id="bvSearch"><label for="bvQuery">Username</label> <input type="search" id="bvQuery" maxlength="17" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="off" enterkeyhint="search" placeholder="Type a BlockVerse username" required> <button>Search players</button></form><div id="bvResults" aria-live="polite"></div><div id="bvPlayer" aria-live="polite"></div></div><div class="bv-strip"><h3>Friend requests</h3><button type="button" data-bv="refresh">Refresh requests</button><div id="bvRequests"></div><p role="status" id="bvFriendMessage"></p></div><div class="friend-list" id="friendList">
+        <div class="bv-strip"><div><p class="eyebrow">PLAYER DIRECTORY</p><h3>Find a player</h3><p>Search a registered username, open their profile, and tap Follow. Follows stay with your account across devices.</p></div><form id="bvSearch"><label for="bvQuery">Username</label> <input type="search" id="bvQuery" maxlength="17" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="off" enterkeyhint="search" placeholder="Type a BlockVerse username" required> <button>Search players</button></form><button type="button" id="bvMyProfile">My follower count</button><div id="bvResults" aria-live="polite"></div><div id="bvPlayer" aria-live="polite"></div><p id="bvFollowStatus" role="status"></p></div><div class="bv-strip"><h3>Friend requests</h3><button type="button" data-bv="refresh">Refresh requests</button><div id="bvRequests"></div><p role="status" id="bvFriendMessage"></p></div><div class="friend-list" id="friendList">
           <div class="friends-empty">
             <div class="empty-crew-icon"><span>♙</span><span>♙</span><span>♙</span></div>
             <p class="eyebrow">YOUR CREW AWAITS</p>
@@ -595,7 +595,7 @@
   <script src="club.js?v=1"></script>
   <script src="device-pair.js?v=1"></script>
   <script src="social.js?v=33-shops"></script>
-  <script src="community.js?v=33-shops"></script>
+  <script src="community.js?v=33-follows"></script>
   <script src="config.js?v=33-shops"></script>
   <script src="admin-accounts.js?v=33-shops"></script>
   <script src="game.js?v=33-shops"></script>

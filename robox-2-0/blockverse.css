@@ -29,3 +29,5 @@
   min-height: 100%;
   overflow: hidden;
 }
+#friendsView #bvMyProfile,#bvPlayer [data-bv="follow"],#bvPlayer [data-bv="unfollow"],#bvResults button{min-height:44px;touch-action:manipulation}
+#bvFollowStatus:empty{display:none}
