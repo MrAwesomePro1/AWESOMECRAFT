@@ -1,4 +1,4 @@
-const ROBOX_CACHE = (self.BV_SHARED_BASE?'blockverse-clean-':'robox-offline-')+'v33-recovery-wallet';
+const ROBOX_CACHE = (self.BV_SHARED_BASE?'blockverse-clean-':'robox-offline-')+'v33-admin-seats';
 const ROBOX_CORE_ASSETS = [
   './',
   './index.html',
@@ -12,8 +12,8 @@ const ROBOX_CORE_ASSETS = [
   './config.js?v=33-shops',
   './blockverse.css?v=33-follows',
   './creator-rules.html',
-  './admin-accounts.js?v=33-recovery-wallet',
-  './game.js?v=33-recovery-wallet',
+  './admin-accounts.js?v=33-admin-seats',
+  './game.js?v=33-admin-seats',
   './club.js?v=1',
   './device-pair.js?v=1',
   './social.js?v=33-recovery-wallet',

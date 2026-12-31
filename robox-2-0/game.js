@@ -869,7 +869,7 @@
       const section = document.createElement('section');
       section.id = 'shopAdminAccess';
       section.className = 'shop-admin-access';
-      section.innerHTML = `<div class="shop-admin-heading"><div><strong>Admin Panel</strong><p>For the three approved admin accounts.</p></div><button type="button" id="openShopAdmin">OPEN ADMIN PANEL</button></div><details><summary>Activate this account</summary><form id="shopAdminActivation"><label for="shopAdminCode">One-time activation code</label><div class="shop-admin-code-row"><input id="shopAdminCode" type="password" autocomplete="off" spellcheck="false" autocapitalize="none" maxlength="160" required placeholder="Enter your activation code"><button type="submit">CONTINUE</button></div><p>Unused codes never expire and can be used once. Admin access stays with the account that activates it, not other accounts on this browser.</p><p id="shopAdminMessage" role="alert"></p></form></details>`;
+      section.innerHTML = `<div class="shop-admin-heading"><div><strong>Admin Panel</strong><p>Manage the game, admin seats, and invitation codes.</p></div><button type="button" id="openShopAdmin">OPEN ADMIN PANEL</button></div><details><summary>Activate this account</summary><form id="shopAdminActivation"><label for="shopAdminCode">One-time activation code</label><div class="shop-admin-code-row"><input id="shopAdminCode" type="password" autocomplete="off" spellcheck="false" autocapitalize="none" maxlength="160" required placeholder="Enter your activation code"><button type="submit">CONTINUE</button></div><p>Unused codes never expire and can be used once. Admin access stays with the account that activates it, not other accounts on this browser.</p><p id="shopAdminMessage" role="alert"></p></form></details>`;
       storeCard.querySelector('.robux-store-hero').before(section);
       section.insertAdjacentHTML('afterend','<div class="bv-strip"><div><b>Creator Market</b><p>Buy and sell hats and outfits with your online Box Money.</p></div><button type="button" data-bv="open">Open Creator Market</button></div>');
     }
@@ -972,7 +972,7 @@
     event.preventDefault();
     const activation = $('#shopAdminCode').value.trim();
     if (!/^[A-Za-z0-9_-]{60,160}$/.test(activation)) {
-      $('#shopAdminMessage').textContent = 'Enter the full one-time activation code supplied by the game owner.';
+      $('#shopAdminMessage').textContent = 'Enter the full one-time activation code supplied by an admin.';
       return;
     }
     $('#shopAdminCode').value = '';
