@@ -76,6 +76,7 @@
         <small>Usernames are unique, even with different capitalization.</small>
         <label for="createPassword">Choose a password</label><div class="username-field"><input id="createPassword" type="password" minlength="10" maxlength="128" autocomplete="new-password" placeholder="At least 10 characters" required></div>
         <label id="bvLegacyWrap" hidden>Bring a saved profile to this account <select id="bvLegacy"><option value="">Start fresh</option></select></label>
+        <details id="legacyHelp"><summary>Recover a pre-password account</summary><p>Ask a BlockVerse admin privately to verify your old account and issue a one-time code. Use your original browser to bring its local worlds. A different device can set the password but cannot restore device-only saves.</p><label for="legacyCode">Private recovery code</label><div class="username-field"><input id="legacyCode" type="password" autocomplete="one-time-code" autocapitalize="none" spellcheck="false" maxlength="48" placeholder="BV-R-…"></div><small>Enter your exact old username and choose a new password above. Never enter an admin activation code here.</small></details>
         <div class="age-verification">
           <div class="age-heading"><span aria-hidden="true">✓</span><div><b>Age verification</b><small>Your birthday is checked, but is not shown publicly.</small></div></div>
           <label for="createBirthdate">Date of birth</label>
@@ -97,6 +98,7 @@
         </div>
         <button class="account-primary" type="submit">ENTER BLOCKVERSE <span>→</span></button>
       </form>
+      <button type="button" class="switch-account-button" id="legacyStart">Recover an old account</button>
       <p class="auth-message" id="authMessage" aria-live="polite"></p>
       <button class="switch-account-button" id="welcomeSwitchAccountButton" type="button">SWITCH ACCOUNT</button>
       <div class="account-divider"><span>or</span></div>
@@ -155,7 +157,7 @@
             <h2>Welcome back, <span id="welcomeName">Player</span></h2>
             <p>Your world library is empty and ready for whatever comes next.</p>
           </div>
-        <div class="home-quick-actions"><button class="home-controls-button" type="button" data-club-chat>FRIENDS CHAT</button><button class="home-controls-button" type="button" data-view="friends" data-focus-player>FIND A PLAYER</button><button class="home-controls-button" type="button" data-social="wallet">SEND BOX MONEY</button><button class="home-platform-button" type="button" data-social="viders">VIDERS PROGRAM</button><button class="home-account-button" id="homeSwitchAccountButton"><span>♙</span> SWITCH ACCOUNT</button><button class="home-controls-button" id="homeControlsButton"><span>⌨</span> CONTROLS</button><button class="home-platform-button" data-view="platform"><span>▦</span> PLATFORM</button><button class="home-update-button" id="checkUpdatesButton"><span>↻</span> CHECK UPDATE</button><a class="home-download-button" id="downloadGameButton" href="robox-update-33-download.zip" download><span>⇩</span> DOWNLOAD</a></div>
+        <div class="home-quick-actions"><button class="home-controls-button" type="button" data-club-chat>FRIENDS CHAT</button><button class="home-controls-button" type="button" data-view="friends" data-focus-player>FIND A PLAYER</button><button class="home-controls-button" type="button" data-social="wallet">BOX MONEY: SEND OR REQUEST</button><button class="home-platform-button" type="button" data-social="viders">VIDERS PROGRAM</button><button class="home-account-button" id="homeSwitchAccountButton"><span>♙</span> SWITCH ACCOUNT</button><button class="home-controls-button" id="homeControlsButton"><span>⌨</span> CONTROLS</button><button class="home-platform-button" data-view="platform"><span>▦</span> PLATFORM</button><button class="home-update-button" id="checkUpdatesButton"><span>↻</span> CHECK UPDATE</button><a class="home-download-button" id="downloadGameButton" href="robox-update-33-download.zip" download><span>⇩</span> DOWNLOAD</a></div>
         </div>
 
         <section class="main-screen-card" aria-label="BlockVerse main screen">
@@ -594,10 +596,10 @@
 <h3>For sale</h3><div id="bvListings" class="bv-cards"></div><div class="bv-pager"><button id="bvPrev" data-bv="prev">Previous</button><button id="bvNext" data-bv="next">Next</button></div><h3>My wardrobe</h3><div id="bvWardrobe" class="bv-cards"></div></dialog>
   <script src="club.js?v=1"></script>
   <script src="device-pair.js?v=1"></script>
-  <script src="social.js?v=33-shops"></script>
-  <script src="community.js?v=33-follows"></script>
+  <script src="social.js?v=33-recovery-wallet"></script>
+  <script src="community.js?v=33-recovery-wallet"></script>
   <script src="config.js?v=33-shops"></script>
-  <script src="admin-accounts.js?v=33-shops"></script>
-  <script src="game.js?v=33-shops"></script>
+  <script src="admin-accounts.js?v=33-recovery-wallet"></script>
+  <script src="game.js?v=33-recovery-wallet"></script>
 </body>
 </html>

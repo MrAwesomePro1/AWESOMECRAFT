@@ -572,6 +572,7 @@
     $$('[data-auth-tab]').forEach(tab => { const active = tab.dataset.authTab === mode; tab.classList.toggle('active', active); tab.setAttribute('aria-selected', active); });
     $('#createAccountForm').classList.toggle('hidden', mode !== 'create');
     $('#signInForm').classList.toggle('hidden', mode !== 'signin');
+    if(mode==='signin'){$('#legacyHelp').open=false;$('#legacyCode').value='';}
     updateSignInAgeGate();
     showAuthMessage('');
   }
@@ -586,25 +587,32 @@
   async function passwordEntry(event,create){
     event.preventDefault();if(authenticating)return;
     const username=$(create?'#createUsername':'#signInUsername').value.trim(),pw=$(create?'#createPassword':'#signInPassword'),key=username.toLowerCase(),accounts=readAccounts(),saved=Object.hasOwn(accounts,key)?accounts[key]:null;
-    const source=create&&$('#bvLegacy').value?accounts[$('#bvLegacy').value]:null;
+    const code=create?$('#legacyCode').value.trim():'';
+    if(create&&$('#legacyHelp').open&&!code){showAuthMessage('Enter your private recovery code to set a password.');$('#legacyCode').focus();return;}
+    const chosen=create?$('#bvLegacy').value:'';
+    const source=create?(chosen?accounts[chosen]:(code&&saved&&!saved.profile.memberId?saved:null)):null;
+    if(source && (!code||source.profile.memberId||source.username.toLowerCase()!==key)){showAuthMessage('Use the exact old username and its private recovery code.');$('#legacyHelp').open=true;$('#legacyCode').focus();return;}
     if(create&&saved&&saved!==source){showAuthMessage(saved.profile.memberId?'Sign in to your existing account.':'Select this local profile under “Bring a saved profile” first.');return}
-    if(!create&&saved&&!saved.profile.memberId){showAuthMessage('This is an old device-only profile. Choose Create account, select your saved profile and set a password first. If the name is taken, choose a different one.');return}
     let age=null;if(create){age=verifyAge($('#createBirthdate').value,$('#confirmAge').checked);if(age.error){showAuthMessage(age.error);return}}
-    authenticating=true;const button=event.currentTarget.querySelector('button[type=submit]');button.disabled=true;showAuthMessage(create?'Creating account…':'Signing in…');
+    authenticating=true;const button=event.currentTarget.querySelector('button[type=submit]');button.disabled=true;showAuthMessage(code?'Setting your password…':create?'Creating account…':'Signing in…');
     try{
-      let a;try{a=await community.authenticate(create?'register':'login',username,pw.value,create?$('#createBirthdate').value:undefined)}catch(e){
+      let a;try{a=await community.authenticate(create?(code?'recoverLegacy':'register'):'login',username,pw.value,create?$('#createBirthdate').value:undefined,code||undefined)}catch(e){
         if(e.offline)throw Error('Reconnect to use your online account, or choose Continue as guest to play offline.');
         throw e;
       }
-      if(!create&&saved&&saved.profile.memberId!==a.id){community.clear();throw Error('This saved profile belongs to a different account.')}
+      if(!create&&saved?.profile.memberId&&saved.profile.memberId!==a.id){community.clear();throw Error('This saved profile belongs to a different account.')}
+      if(!create&&saved&&!saved.profile.memberId&&!confirm('Sign-in verified. Bring the old worlds and local progress saved in this browser into '+a.name+'? Cancel to leave the old save untouched.')){community.clear();throw Error('Sign-in cancelled. Your old save is unchanged.');}
       let next=create&&source?structuredClone(source.profile):(!create&&saved?saved.profile:defaultProfile(a.name));
       delete next.adminAccess;next.name=a.name;next.memberId=a.id;next.friends=[];next.ageVerified=true;if(age)next.ageGroup=age.ageGroup;
       if(source&&source.username.toLowerCase()!==key){for(const w of next.worlds||[])if(w.owner===source.username)w.owner=a.name;}
       const salt=crypto.randomUUID();next.offlineAuth={salt,check:await offlineProof(pw.value,salt)};next.deviceCoins??=next.coins;
-      enterSession(next,'account');pw.value='';$('#createPassword').value='';$('#signInPassword').value='';
+      $('#legacyCode').value='';$('#legacyHelp').open=false;enterSession(next,'account');pw.value='';$('#createPassword').value='';$('#signInPassword').value='';
       if(source&&source.username.toLowerCase()!==key){const updated=readAccounts();delete updated[source.username.toLowerCase()];writeAccounts(updated);}
     }catch(e){showAuthMessage(e.message)}finally{authenticating=false;button.disabled=false}
   }
+  $('#legacyHelp').ontoggle=()=>{const open=$('#legacyHelp').open;$('#legacyCode').required=open;if(!open)$('#legacyCode').value='';$('#createAccountForm button[type=submit]').firstChild.textContent=open?'SET MY PASSWORD ':'CREATE MY ACCOUNT ';};
+  $('#legacyStart').onclick=()=>{const name=$('#signInUsername').value.trim()||$('#createUsername').value.trim();selectAuthTab('create');$('#legacyHelp').open=true;$('#createUsername').value=name;$('#createUsername').focus();};
+  $('#bvLegacy').onchange=()=>{const name=$('#bvLegacy').value;if(name){$('#createUsername').value=readAccounts()[name]?.username||name;$('#legacyHelp').open=true;$('#legacyCode').focus();}};
   $('#createAccountForm').addEventListener('submit',e=>passwordEntry(e,true));
   $('#signInForm').addEventListener('submit',e=>passwordEntry(e,false));
   $('#continueGuest').addEventListener('click', () => {
@@ -2165,7 +2173,7 @@
     if (!button || button.disabled) return;
     const a=readAccounts()[button.dataset.switchAccount];if(!a)return;
     showAccountScreen(a.profile.memberId?'signin':'create',a.username);
-    if(a.profile.memberId)$('#signInPassword').focus();else{$('#createUsername').value=a.username;$('#bvLegacy').value=a.username.toLowerCase();showAuthMessage('Set a password to register your existing profile. If the name is taken, choose a new one.');$('#createPassword').focus();}
+    if(a.profile.memberId)$('#signInPassword').focus();else{$('#createUsername').value=a.username;$('#bvLegacy').value=a.username.toLowerCase();$('#legacyHelp').open=true;showAuthMessage('Use a private recovery code from a BlockVerse admin to set a password.');$('#createPassword').focus();}
   });
   $('#addAnotherAccount').addEventListener('click', () => showAccountScreen('create'));
   $('#signOutButton').addEventListener('click', () => {
